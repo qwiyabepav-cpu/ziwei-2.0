@@ -123,7 +123,9 @@ export default function ChartPage() {
   };
 
   const handleSiHuaBadgeClick = (starName: string, siHua: string) => {
-    setFocus({ type: 'sihua', label: `${starName} 化${siHua}`, siHua });
+    const palace = chart?.palaces.find(p => p.stars.some(s => s.name === starName));
+    const star = palace?.stars.find(s => s.name === starName);
+    setFocus({ type: 'sihua', label: `${starName} 化${siHua}`, starName, star, palace, siHua });
   };
 
   // ─────────────────────────────────────────────────────────
@@ -266,7 +268,7 @@ export default function ChartPage() {
         /* ═══════════════════════════════════════════════════
            命盘视图 — 专业工作台双栏布局
         ═══════════════════════════════════════════════════ */
-        <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
+        <div className="chart-workspace" style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
 
           {/* 顶部时间导航栏 */}
           <TopBar
@@ -283,7 +285,7 @@ export default function ChartPage() {
           />
 
           {/* 双栏主体 */}
-          <div style={{
+          <div className="chart-workspace-main" style={{
             flex: 1,
             overflow: 'hidden',
             display: 'grid',
@@ -291,7 +293,7 @@ export default function ChartPage() {
           }}>
 
             {/* 左栏：命盘主舞台（可滚动） */}
-            <div style={{
+            <div className="chart-workspace-board" style={{
               borderRight: '1px solid var(--bdr)',
               overflowY: 'auto',
               padding: '20px 20px 48px',
@@ -333,7 +335,7 @@ export default function ChartPage() {
             </div>
 
             {/* 右栏：洞察工作区（可滚动） */}
-            <div style={{
+            <div className="chart-workspace-insight" style={{
               overflowY: 'auto',
               background: 'var(--bg-1)',
             }}>

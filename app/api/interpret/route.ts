@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 
-export const runtime = 'edge';
+export const runtime = 'nodejs';
 import type { ZiweiChart } from '@/lib/ziwei/types';
 import { STEMS, BRANCHES, STAR_DESCRIPTIONS } from '@/lib/ziwei/constants';
 
@@ -48,7 +48,7 @@ function buildChartContext(chart: ZiweiChart): string {
 命宫: ${BRANCHES[mingGongBranch]}宫，主星: ${mingMajorStars}
 身宫: ${BRANCHES[shenGongBranch]}宫，主星: ${shenMajorStars}
 当前年龄: ${currentAge}岁
-当前大限: ${currentDx ? `${currentDx.startAge}~${currentDx.endAge}岁，${currentDx.palaceName}` : '未知'}
+当前大限: ${currentDx ? `${currentDx.startAge}~${currentDx.endAge}岁，${currentDx.palaceName}` : `童限（未起运，首限自虚岁${daXians[0]?.startAge ?? '?'}岁起）`}
 
 【十二宫完整信息】
 ${palaceDetails}
@@ -333,7 +333,7 @@ export async function POST(req: NextRequest) {
     const systemWithContext = `${SYSTEM_PROMPT}\n\n---\n\n以下是命主的完整命盘数据，请基于此进行解读：\n\n${chartContext}`;
 
     const stream = await client.messages.create({
-      model: 'claude-opus-4-6',
+      model: process.env.ANTHROPIC_MODEL || 'sonnet',
       max_tokens: 1024,
       system: systemWithContext,
       messages: messages.map(m => ({

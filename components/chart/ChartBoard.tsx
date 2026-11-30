@@ -157,7 +157,7 @@ export default function ChartBoard({
               <div style={{ fontSize: '9px', color: 'var(--tx-3)', marginTop: '2px' }}>{chart.wuxingJuName}</div>
             </div>
           </div>
-          {currentDx && (
+          {currentDx ? (
             <div
               style={{
                 border: '1px solid var(--ac-bdr)',
@@ -172,6 +172,10 @@ export default function ChartBoard({
                 {currentDx.startAge}–{currentDx.endAge}岁
               </div>
               <div style={{ fontSize: '9px', color: 'var(--ac)', opacity: 0.6 }}>{currentDx.palaceName}</div>
+            </div>
+          ) : (
+            <div style={{ fontSize: '10px', color: 'var(--tx-3)', lineHeight: 1.6 }}>
+              童限 · 未起运<br />首限自虚岁 {chart.daXians[0]?.startAge} 岁起
             </div>
           )}
           <div style={{ fontSize: '8px', color: 'var(--tx-3)', textAlign: 'center', fontFamily: 'var(--font-mono)', lineHeight: 1.6 }}>

@@ -27,7 +27,7 @@ export default function TopBar({
 
   const tabs: { key: TimeView; label: string }[] = [
     { key: 'mingpan', label: '本命' },
-    { key: 'daxian',  label: dx ? `大限 ${dx.startAge}–${dx.endAge}` : '大限' },
+    { key: 'daxian',  label: dx ? `大限 ${dx.startAge}–${dx.endAge}` : '大限 · 未起运' },
     { key: 'liunian', label: '流年' },
     { key: 'liuyue',  label: '流月' },
   ];

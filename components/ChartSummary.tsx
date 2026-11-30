@@ -88,11 +88,9 @@ export default function ChartSummary({ chart }: ChartSummaryProps) {
           <div className="ml-auto text-right">
             <div className="text-[9px] mb-1" style={{ color: 'var(--t-faint)', opacity: 0.85 }}>五行局 · 当前大限</div>
             <div className="text-[11px]" style={{ color: 'var(--t-text2)' }}>{chart.wuxingJuName}</div>
-            {currentDx && (
-              <div className="text-[11px] text-purple-500 mt-0.5">
-                {currentDx.startAge}~{currentDx.endAge}岁 · {currentDx.palaceName}
-              </div>
-            )}
+            <div className="text-[11px] text-purple-500 mt-0.5">
+              {currentDx ? `${currentDx.startAge}~${currentDx.endAge}岁 · ${currentDx.palaceName}` : `童限（未起运） · ${chart.daXians[0]?.startAge}岁起首限`}
+            </div>
           </div>
         </div>
 
