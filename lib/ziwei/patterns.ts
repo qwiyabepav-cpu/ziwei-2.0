@@ -5,7 +5,13 @@ export interface Pattern {
   level: 'excellent' | 'good' | 'neutral' | 'caution';
   description: string;
   palaces: string[];  // 涉及的宫位
+  /** 成立判据（便于测试与界面核对） */
+  conditions?: string[];
+  /** 采用的古籍或公开定义出处 */
+  source?: string;
 }
+
+const BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 
 // 获取某宫位的主星名列表
 function getMajorStarNames(palace: Palace): string[] {
@@ -31,12 +37,231 @@ function getSanFangPalaces(chart: ZiweiChart): Palace[] {
   return chart.palaces.filter(p => sanFangBranches.includes(p.branch));
 }
 
+// 某颗星所在的宫（包含辅星、煞星），用于禄存、天马、擎羊等非主星
+function findAnyStarPalace(chart: ZiweiChart, starName: string): Palace | undefined {
+  return chart.palaces.find(p => p.stars.some(s => s.name === starName));
+}
+
+function getStar(palace: Palace, starName: string) {
+  return palace.stars.find(s => s.name === starName);
+}
+
+// 庙旺：按本项目盘面六档取「庙 / 旺」。若调用方只提供展示层亮度，
+// 则以 bright 作为兼容回退（平/闲/陷/地均不算）。
+function isMiaoWang(palace: Palace, starName: string): boolean {
+  const star = getStar(palace, starName);
+  if (!star) return false;
+  if (star.brightnessRaw) return star.brightnessRaw === '庙' || star.brightnessRaw === '旺';
+  return star.brightness === 'bright';
+}
+
+function branchesLabel(branches: number[]): string {
+  return branches.map(b => BRANCHES[b]).join('、');
+}
+
+/**
+ * 紫府朝垣
+ *
+ * 采用定义：紫微与天府同宫于命宫，或分别落于命宫三方四正且会照命宫。
+ * 即两名帝星共同「朝」命垣；不要求二星彼此同宫。
+ *
+ * 出处：《紫微斗数全书》卷三〈论诸星同垣各司所宜分别富贵贫贱夭寿〉：
+ * 「紫府朝垣活禄逢，终身福厚至三公」，注「命坐寅申再加吉星妙」；
+ * 本项目按任务给定的三方四正口径实现，并保留同宫情形。
+ * 参考：https://zh.wikisource.org/wiki/紫微斗數全書/卷三
+ */
+export function detectZiFuChaoYuan(chart: ZiweiChart): Pattern | null {
+  const ziweiPalace = findStarPalace(chart, '紫微');
+  const tianfuPalace = findStarPalace(chart, '天府');
+  if (!ziweiPalace || !tianfuPalace) return null;
+
+  const sanFangBranches = [
+    chart.mingGongBranch,
+    (chart.mingGongBranch + 4) % 12,
+    (chart.mingGongBranch + 8) % 12,
+    (chart.mingGongBranch + 6) % 12,
+  ];
+  const ziweiInSanFang = sanFangBranches.includes(ziweiPalace.branch);
+  const tianfuInSanFang = sanFangBranches.includes(tianfuPalace.branch);
+  if (!ziweiInSanFang || !tianfuInSanFang) return null;
+
+  const samePalace = ziweiPalace.branch === tianfuPalace.branch;
+  return {
+    name: '紫府朝垣',
+    level: 'excellent',
+    description: samePalace
+      ? '紫微天府同宫守命，帝星与财库星同垣，主尊贵稳重、财官双美，得辅弼吉星更能发挥。'
+      : '紫微天府双帝星会照命宫三方四正，主格局尊贵、得贵人扶持，宜任要职，一生福厚。',
+    palaces: samePalace
+      ? [ziweiPalace.name]
+      : [ziweiPalace.name, tianfuPalace.name],
+    conditions: ['紫微、天府同在命宫三方四正（含同宫）'],
+    source: '《紫微斗数全书》卷三「紫府朝垣活禄逢，终身福厚至三公」',
+  };
+}
+
+/**
+ * 马头带箭
+ *
+ * 采用定义：擎羊坐命宫于午。午为马头（子午为马之头尾，午属马），
+ * 擎羊为刃、为箭；古籍原名「马头带剑」。
+ *
+ * 澄清：不是「天马 + 破军」。天马只居寅申巳亥，不可能与擎羊同宫；
+ * 《紫微斗数全书》卷一〈定贵局〉注「谓马有刃是也不是居午格」，
+ * 本实现从通行「擎羊守午命」口径，不把破军当箭。
+ *
+ * 出处：《紫微斗数全书》卷一〈定贵局〉「马头带剑，谓马有刃是也不是居午格」；
+ * 卷一〈骨髓赋〉「马头带剑，镇卫边疆」。
+ */
+export function detectMaTouDaiJian(chart: ZiweiChart): Pattern | null {
+  const mingPalace = chart.palaces.find(p => p.branch === chart.mingGongBranch);
+  if (!mingPalace || mingPalace.branch !== 6) return null;
+  if (!mingPalace.stars.some(s => s.name === '擎羊')) return null;
+
+  return {
+    name: '马头带箭',
+    level: 'good',
+    description: '擎羊守午宫命垣，午为马头、羊为刃箭，古称「马头带剑，镇卫边疆」。主果决刚强、行动力强，宜军警、执法、竞争性行业；见吉星制化则威权出众。',
+    palaces: [mingPalace.name],
+    conditions: ['命宫在午', '擎羊坐命宫'],
+    source: '《紫微斗数全书》卷一〈定贵局〉「马头带剑，谓马有刃是也不是居午格」',
+  };
+}
+
+/**
+ * 禄马交驰
+ *
+ * 采用定义：禄存与天马同宫，或分居对宫相照（本仓库既有 API 提示口径）。
+ * 仅「同宫或对宫」，不把三合宫算入，避免把「禄马交驰」放宽成普通会照。
+ *
+ * 出处：《紫微斗数全书》卷一〈骨髓赋〉「禄马最喜交驰」；
+ * 卷二〈安天马星诀〉「不然禄马交驰亦吉」；
+ * 本项目 app/api/interpret/route.ts 原口径：「禄存与天马同宫或对宫」。
+ */
+export function detectLuMaJiaoChi(chart: ZiweiChart): Pattern | null {
+  const lucunPalace = findAnyStarPalace(chart, '禄存');
+  const tianmaPalace = findAnyStarPalace(chart, '天马');
+  if (!lucunPalace || !tianmaPalace) return null;
+
+  const samePalace = lucunPalace.branch === tianmaPalace.branch;
+  const opposite = (lucunPalace.branch - tianmaPalace.branch + 12) % 12 === 6;
+  if (!samePalace && !opposite) return null;
+
+  return {
+    name: '禄马交驰',
+    level: 'excellent',
+    description: samePalace
+      ? '禄存与天马同宫，财禄随驿马而动。主动中生财、越动越旺，宜外勤、商旅、跨区经营；此财多由辛劳奔波而得。'
+      : '禄存与天马对宫交驰，财禄与行动相互激荡。主异地求财、事业奔波有成，动中得利；宜主动开拓，不宜守成。',
+    palaces: samePalace
+      ? [lucunPalace.name]
+      : [lucunPalace.name, tianmaPalace.name],
+    conditions: [samePalace ? '禄存与天马同宫' : '禄存与天马分居对宫'],
+    source: '《紫微斗数全书》卷一〈骨髓赋〉「禄马最喜交驰」；本项目既有口径「同宫或对宫」',
+  };
+}
+
+/**
+ * 刑囚夹印
+ *
+ * 采用定义：廉贞（囚）与擎羊（刑）分居天相（印）两侧，构成夹印。
+ * 这是通行派别「刑囚夹印」的常见判法；古籍《紫微斗数全书》卷一
+ * 〈定贵局〉的注文另有「天刑廉贞同临身命」一说（不带天相），
+ * 两说并存。本项目按任务列出的廉贞、天相、擎羊三颗星实现，
+ * 以「夹」为中心：天相在中，廉贞、擎羊分列前后相邻宫。
+ *
+ * 出处：《紫微斗数全书》卷一〈骨髓赋〉「刑囚夹印，刑杖惟司」；
+ * 通行定义：廉贞（囚）、擎羊（刑）夹天相（印）。
+ */
+export function detectXingQiuJiaYin(chart: ZiweiChart): Pattern | null {
+  const lianPalace = findStarPalace(chart, '廉贞');
+  const xiangPalace = findStarPalace(chart, '天相');
+  const yangPalace = findAnyStarPalace(chart, '擎羊');
+  if (!lianPalace || !xiangPalace || !yangPalace) return null;
+
+  const prev = (xiangPalace.branch + 11) % 12;
+  const next = (xiangPalace.branch + 1) % 12;
+  const flanks =
+    (lianPalace.branch === prev && yangPalace.branch === next) ||
+    (lianPalace.branch === next && yangPalace.branch === prev);
+  if (!flanks) return null;
+
+  return {
+    name: '刑囚夹印',
+    level: 'caution',
+    description: '廉贞为囚、擎羊为刑，两星分夹天相印星。主行事易遇法纪、契约或人事是非，需防冲动招怨；若廉贞化忌或煞曜再会，更应谨慎处理文书、合约与法律事务。',
+    palaces: [lianPalace.name, xiangPalace.name, yangPalace.name],
+    conditions: ['天相居中', '廉贞与擎羊分居天相前后相邻宫'],
+    source: '《紫微斗数全书》卷一〈骨髓赋〉「刑囚夹印，刑杖惟司」；通行定义：廉贞、擎羊夹天相',
+  };
+}
+
+/**
+ * 日月并明
+ *
+ * 采用定义：太阳与太阴均落于命宫三方四正（命、财、官、迁），
+ * 且两星亮度均为庙或旺。日月可同宫，也可分居三方四正。
+ * 「并明」重点是两星皆明亮，不采「必须在巳酉」等单派宫位限定。
+ *
+ * 出处：倪海厦《天纪·天机道》第13集讲「太阳太阴同时会到命宫，
+ * 就叫做日月并明格」；《紫微斗数全书》卷一〈骨髓赋〉
+ * 「日月并明，佐九重于尧殿」。
+ */
+export function detectRiYueBingMing(chart: ZiweiChart): Pattern | null {
+  const sunPalace = findStarPalace(chart, '太阳');
+  const moonPalace = findStarPalace(chart, '太阴');
+  if (!sunPalace || !moonPalace) return null;
+
+  const sanFangBranches = [
+    chart.mingGongBranch,
+    (chart.mingGongBranch + 4) % 12,
+    (chart.mingGongBranch + 8) % 12,
+    (chart.mingGongBranch + 6) % 12,
+  ];
+  if (!sanFangBranches.includes(sunPalace.branch)) return null;
+  if (!sanFangBranches.includes(moonPalace.branch)) return null;
+  if (!isMiaoWang(sunPalace, '太阳') || !isMiaoWang(moonPalace, '太阴')) return null;
+
+  const sun = getStar(sunPalace, '太阳');
+  const moon = getStar(moonPalace, '太阴');
+  return {
+    name: '日月并明',
+    level: 'excellent',
+    description: '太阳太阴同会命宫三方四正且均庙旺，日月并明、阴阳调和。主为人公正清明、做事左右逢源，一生荣华，事业格局宏大；再会科权禄则更显。',
+    palaces: sunPalace.branch === moonPalace.branch
+      ? [sunPalace.name]
+      : [sunPalace.name, moonPalace.name],
+    conditions: [
+      `太阳、太阴同会命宫三方四正（${branchesLabel(sanFangBranches)}）`,
+      `太阳${sun?.brightnessRaw ?? 'bright'}、太阴${moon?.brightnessRaw ?? 'bright'}，均庙旺`,
+    ],
+    source: '倪海厦《天纪·天机道》第13集；《紫微斗数全书》卷一〈骨髓赋〉「日月并明，佐九重于尧殿」',
+  };
+}
+
 export function detectPatterns(chart: ZiweiChart): Pattern[] {
   const patterns: Pattern[] = [];
   const sanFang = getSanFangPalaces(chart);
   const sanFangStars = sanFang.flatMap(p => getMajorStarNames(p));
   const mingPalace = chart.palaces.find(p => p.branch === chart.mingGongBranch)!;
   const mingStars = getMajorStarNames(mingPalace);
+
+  // ── 新增格局：紫府朝垣、马头带箭、禄马交驰、刑囚夹印、日月并明 ──
+  // 独立判定后统一追加，不改变既有格局的原有行为。
+  const ziFuChaoYuan = detectZiFuChaoYuan(chart);
+  const maTouDaiJian = detectMaTouDaiJian(chart);
+  const luMaJiaoChi = detectLuMaJiaoChi(chart);
+  const xingQiuJiaYin = detectXingQiuJiaYin(chart);
+  const riYueBingMing = detectRiYueBingMing(chart);
+  for (const pattern of [
+    ziFuChaoYuan,
+    maTouDaiJian,
+    luMaJiaoChi,
+    xingQiuJiaYin,
+    riYueBingMing,
+  ]) {
+    if (pattern) patterns.push(pattern);
+  }
 
   // ── 1. 紫府同宫 ──────────────────────────────────────────
   const ziweiPalace = findStarPalace(chart, '紫微');
