@@ -177,6 +177,38 @@ export function getMonthStarPositions(lunarMonth: number): Record<string, number
   );
 }
 
+// ─── 日系杂曜 ────────────────────────────────────────────────
+// 教材书页15《安日系诸星表》：三台从【左辅】上起初一，顺行数到本日；
+// 八座从【右弼】上起初一，逆行数到本日；恩光、天贵分别从【文昌】【文曲】
+// 上起初一，顺行数到本日再退后一步。传入的 supportingStars 必须是
+// getSupportingStarPositions 的返回值，以复用同一套锚点。
+export function getDayStarPositions(
+  lunarDay: number,
+  supportingStars: Record<string, number>,
+): Record<string, number> {
+  if (!Number.isInteger(lunarDay) || lunarDay < 1 || lunarDay > 30) {
+    throw new Error('农历生日须为1至30');
+  }
+  const anchors = ['左辅', '右弼', '文昌', '文曲'] as const;
+  for (const anchor of anchors) {
+    if (supportingStars[anchor] === undefined) {
+      throw new Error(`缺少日系杂曜锚点：${anchor}`);
+    }
+  }
+
+  const steps = lunarDay - 1;
+  const forward = (start: number, count: number) => (start + count) % 12;
+  const backward = (start: number, count: number) => ((start - count) % 12 + 12) % 12;
+
+  return {
+    '三台': forward(supportingStars['左辅'], steps),
+    '八座': backward(supportingStars['右弼'], steps),
+    // 数到本日后再退后一步
+    '恩光': backward(forward(supportingStars['文昌'], steps), 1),
+    '天贵': backward(forward(supportingStars['文曲'], steps), 1),
+  };
+}
+
 // ─── 大限 ────────────────────────────────────────────────────
 export function getDaXians(
   yearStem: number,
@@ -303,6 +335,9 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
   // 11. 月系杂曜（天刑、天姚、天巫、天月、阴煞），闰月与命宫同用 effectiveMonth。
   const monthStars = getMonthStarPositions(effectiveMonth);
 
+  // 11b. 日系杂曜（三台、八座、恩光、天贵），复用上面的辅星锚点。
+  const dayStars = getDayStarPositions(lunarDay, supportStars);
+
   // 12. 组装十二宫
   const palaces: Palace[] = [];
   for (let b = 0; b < 12; b++) {
@@ -344,6 +379,13 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
 
     // 月系杂曜
     for (const [name, pos] of Object.entries(monthStars)) {
+      if (pos === b) {
+        stars.push({ name, type: 'minor' });
+      }
+    }
+
+    // 日系杂曜
+    for (const [name, pos] of Object.entries(dayStars)) {
       if (pos === b) {
         stars.push({ name, type: 'minor' });
       }

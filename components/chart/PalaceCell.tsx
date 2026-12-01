@@ -291,7 +291,7 @@ export default function PalaceCell({
         </div>
       )}
 
-      {/* 月系杂曜 */}
+      {/* 月系/日系杂曜 */}
       {minorStars.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3px' }}>
           {minorStars.map(s => (

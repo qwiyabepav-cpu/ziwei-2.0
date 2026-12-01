@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   generateChart, getCurrentAge, getCurrentDaXianIndex, getLunarInfo,
 } from '../lib/ziwei/algorithm';
-import { STEMS, BRANCHES } from '../lib/ziwei/constants';
+import { STEMS, BRANCHES, DAY_STAR_NAMES } from '../lib/ziwei/constants';
 
 const YIN_STEMS = [2, 4, 6, 8, 0];
 
@@ -59,8 +59,11 @@ test('闰月整月作下月：闰六月十五与十六同一路径', () => {
     assert.equal(leap.mingGongBranch, july.mingGongBranch);
     assert.equal(leap.shenGongBranch, july.shenGongBranch);
     assert.deepEqual(leap.palaces.map(p => p.stem), july.palaces.map(p => p.stem));
+    // 日系杂曜按本生日安星，闰月与下月同日亦须随日数变化，不能作为月系同路径断言。
     const support = (chart: typeof leap) => Object.fromEntries(chart.palaces.flatMap(p =>
-      p.stars.filter(s => s.type !== 'major').map(s => [s.name, p.branch])));
+      p.stars
+        .filter(s => s.type !== 'major' && !(DAY_STAR_NAMES as readonly string[]).includes(s.name))
+        .map(s => [s.name, p.branch])));
     assert.deepEqual(support(leap), support(july));
   }
 });

@@ -147,6 +147,12 @@ export const MONTH_STAR_TABLE: Record<MonthStarName, number[]> =
     }),
   ) as Record<MonthStarName, number[]>;
 
+// 日系杂曜：教材书页15《安日系诸星表》，按本生日安之。
+// 三台从左辅起初一顺行、八座从右弼起初一逆行；恩光/天贵从文昌/文曲起初一
+// 顺行数到本日后再退后一步。位置计算见 algorithm.ts。
+export const DAY_STAR_NAMES = ['三台', '八座', '恩光', '天贵'] as const;
+export type DayStarName = typeof DAY_STAR_NAMES[number];
+
 // 火铃星：教材表11。四组按本生年支分组，十二格按本生时支。
 export const MALEFIC_STAR_TABLE: Record<string, Record<string, number[]>> =
   Object.fromEntries(Object.entries({
