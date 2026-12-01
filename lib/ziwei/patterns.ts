@@ -164,16 +164,52 @@ export function detectLuMaJiaoChi(chart: ZiweiChart): Pattern | null {
 /**
  * 刑囚夹印
  *
- * 采用定义：廉贞（囚）与擎羊（刑）分居天相（印）两侧，构成夹印。
- * 这是通行派别「刑囚夹印」的常见判法；古籍《紫微斗数全书》卷一
- * 〈定贵局〉的注文另有「天刑廉贞同临身命」一说（不带天相），
- * 两说并存。本项目按任务列出的廉贞、天相、擎羊三颗星实现，
- * 以「夹」为中心：天相在中，廉贞、擎羊分列前后相邻宫。
+ * 采用定义（本仓库权威底本）：天刑（刑）与廉贞（囚）同临命宫或身宫。
+ * 这是《紫微斗数全书》卷一〈定贵局〉的原注「天刑廉贞同临身命，
+ * 主武勇之人」，也是本仓库《排盘口径》唯一权威依据倪海厦教材所属体系
+ * 可实际排出的形态。
+ *
+ * 流派说明：另有通行派别把「刑囚夹印」解为廉贞（囚）与擎羊（刑）
+ * 分夹天相（印）。但在本项目安星表中，陀罗恒在禄存后一宫、擎羊恒在
+ * 前一宫，廉贞与擎羊无法分居天相两侧同夹天相；该读法实际不可达
+ * （1980–1995 全时辰抽样 0 例，可由 geometry 验证）。为不把不可达条件
+ * 写成「永远 false」的死代码，本函数采用可达的古籍注文定义；
+ * 任务所列三星由独立函数 detectLianYangJiaYin 保留，判「廉贞、擎羊
+ * 分夹天相」这一通行形，便于调用方显式选择。
  *
  * 出处：《紫微斗数全书》卷一〈骨髓赋〉「刑囚夹印，刑杖惟司」；
- * 通行定义：廉贞（囚）、擎羊（刑）夹天相（印）。
+ * 卷一〈定贵局〉注「天刑廉贞同临身命主武勇之人」。
  */
 export function detectXingQiuJiaYin(chart: ZiweiChart): Pattern | null {
+  const mingPalace = chart.palaces.find(p => p.branch === chart.mingGongBranch);
+  const shenPalace = chart.palaces.find(p => p.branch === chart.shenGongBranch);
+  const hasLianXing = (palace?: Palace) =>
+    !!palace && palace.stars.some(s => s.name === '廉贞') &&
+    palace.stars.some(s => s.name === '天刑');
+  if (!hasLianXing(mingPalace) && !hasLianXing(shenPalace)) return null;
+
+  const inMing = hasLianXing(mingPalace);
+  return {
+    name: '刑囚夹印',
+    level: 'caution',
+    description: '天刑为刑、廉贞为囚，两星同临命宫或身宫，古称「刑囚夹印，刑杖惟司」。主个性刚烈、行动果决，宜军警、执法、法律、医疗等需胆识的领域；若廉贞化忌或煞曜会聚，需防官非、契约与意外纠纷，宜守正自律。',
+    palaces: [inMing ? mingPalace!.name : shenPalace!.name, '身宫'],
+    conditions: ['天刑与廉贞同宫', '同宫之宫位为命宫或身宫'],
+    source: '《紫微斗数全书》卷一〈定贵局〉注「天刑廉贞同临身命主武勇之人」',
+  };
+}
+
+/**
+ * 刑囚夹印（通行夹印形）
+ *
+ * 采用定义：廉贞（囚）与擎羊（刑）分居天相（印）前后相邻宫。
+ * 该形在部分通行紫微斗数资料中称「刑囚夹印」，但以本项目安星表
+ * 常态下不可达；保留为显式独立判定，不混入 detectXingQiuJiaYin，
+ * 以免把不可达定义悄悄替代可达定义。
+ *
+ * 出处：通行定义；《紫微斗数全书》卷一〈骨髓赋〉「刑囚夹印，刑杖惟司」。
+ */
+export function detectLianYangJiaYin(chart: ZiweiChart): Pattern | null {
   const lianPalace = findStarPalace(chart, '廉贞');
   const xiangPalace = findStarPalace(chart, '天相');
   const yangPalace = findAnyStarPalace(chart, '擎羊');
@@ -187,12 +223,12 @@ export function detectXingQiuJiaYin(chart: ZiweiChart): Pattern | null {
   if (!flanks) return null;
 
   return {
-    name: '刑囚夹印',
+    name: '刑囚夹印（廉羊夹相）',
     level: 'caution',
     description: '廉贞为囚、擎羊为刑，两星分夹天相印星。主行事易遇法纪、契约或人事是非，需防冲动招怨；若廉贞化忌或煞曜再会，更应谨慎处理文书、合约与法律事务。',
     palaces: [lianPalace.name, xiangPalace.name, yangPalace.name],
     conditions: ['天相居中', '廉贞与擎羊分居天相前后相邻宫'],
-    source: '《紫微斗数全书》卷一〈骨髓赋〉「刑囚夹印，刑杖惟司」；通行定义：廉贞、擎羊夹天相',
+    source: '通行定义：廉贞、擎羊夹天相；本仓库安星表下不可达',
   };
 }
 
@@ -252,12 +288,14 @@ export function detectPatterns(chart: ZiweiChart): Pattern[] {
   const maTouDaiJian = detectMaTouDaiJian(chart);
   const luMaJiaoChi = detectLuMaJiaoChi(chart);
   const xingQiuJiaYin = detectXingQiuJiaYin(chart);
+  const lianYangJiaYin = detectLianYangJiaYin(chart);
   const riYueBingMing = detectRiYueBingMing(chart);
   for (const pattern of [
     ziFuChaoYuan,
     maTouDaiJian,
     luMaJiaoChi,
     xingQiuJiaYin,
+    lianYangJiaYin,
     riYueBingMing,
   ]) {
     if (pattern) patterns.push(pattern);

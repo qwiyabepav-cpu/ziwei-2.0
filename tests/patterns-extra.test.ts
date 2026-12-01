@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { detectPatterns } from '../lib/ziwei/patterns';
+import { detectPatterns, detectLianYangJiaYin } from '../lib/ziwei/patterns';
+import { generateChart } from '../lib/ziwei/algorithm';
 import type { Palace, Star, ZiweiChart } from '../lib/ziwei/types';
 
 const PALACE_NAMES = [
@@ -110,33 +111,75 @@ test('禄马交驰：禄存与天马仅三合相会、不同宫不对宫时不�
   assert.equal(hit(chart, '禄马交驰'), undefined);
 });
 
-// ── 刑囚夹印 ───────────────────────────────────────────────
-test('刑囚夹印：廉贞、擎羊分夹天相成立', () => {
+// ── 刑囚夹印（本仓库权威底本：天刑廉贞同临身命） ──────────────
+test('刑囚夹印：天刑与廉贞同临命宫成立', () => {
+  const chart = makeChart(4, {
+    [4]: [major('廉贞'), support('天刑', 'sha')],
+  });
+  const pattern = hit(chart, '刑囚夹印');
+  assert.ok(pattern);
+  assert.deepEqual(pattern.palaces, ['命宫', '身宫']);
+});
+
+test('刑囚夹印：天刑与廉贞同临身宫（非命宫）成立', () => {
+  const chart = makeChart(4, {
+    [4]: [major('巨门')],
+    [6]: [major('廉贞'), support('天刑', 'sha')],
+  });
+  chart.shenGongBranch = 6;
+  assert.ok(hit(chart, '刑囚夹印'));
+});
+
+test('刑囚夹印：天刑与廉贞分居两宫不成立', () => {
+  const chart = makeChart(4, {
+    [3]: [major('廉贞')],
+    [5]: [support('天刑', 'sha')],
+  });
+  assert.equal(hit(chart, '刑囚夹印'), undefined);
+});
+
+test('刑囚夹印：廉贞与天刑不同宫、仅擎羊在旁不成立', () => {
   const chart = makeChart(4, {
     [3]: [major('廉贞')],
     [4]: [major('天相')],
     [5]: [support('擎羊', 'sha')],
   });
-  const pattern = hit(chart, '刑囚夹印');
+  assert.equal(hit(chart, '刑囚夹印'), undefined);
+});
+
+test('刑囚夹印：真实盘 1980-1-1 5时 命中', () => {
+  const chart = generateChart({ year: 1980, month: 1, day: 1, hour: 5, gender: 'male' });
+  assert.ok(hit(chart, '刑囚夹印'));
+});
+
+// ── 刑囚夹印（通行廉羊夹相形，显式独立函数） ─────────────────
+test('刑囚夹印（廉羊夹相）：廉贞、擎羊分夹天相成立', () => {
+  const chart = makeChart(4, {
+    [3]: [major('廉贞')],
+    [4]: [major('天相')],
+    [5]: [support('擎羊', 'sha')],
+  });
+  const pattern = detectLianYangJiaYin(chart);
   assert.ok(pattern);
+  assert.equal(pattern.name, '刑囚夹印（廉羊夹相）');
   assert.deepEqual(pattern.palaces, ['兄弟宫', '命宫', '父母宫']);
 });
 
-test('刑囚夹印：廉贞与天相同宫、擎羊不在另一侧时不成立', () => {
+test('刑囚夹印（廉羊夹相）：廉贞与天相同宫、擎羊不在另一侧时不成立', () => {
   const chart = makeChart(4, {
     [4]: [major('廉贞'), major('天相')],
     [5]: [support('擎羊', 'sha')],
   });
-  assert.equal(hit(chart, '刑囚夹印'), undefined);
+  assert.equal(detectLianYangJiaYin(chart), null);
 });
 
-test('刑囚夹印：廉贞、擎羊分夹但中间不是天相时不成立', () => {
+test('刑囚夹印（廉羊夹相）：廉贞、擎羊分夹但中间不是天相时不成立', () => {
   const chart = makeChart(4, {
     [3]: [major('廉贞')],
     [4]: [major('巨门')],
     [5]: [support('擎羊', 'sha')],
   });
-  assert.equal(hit(chart, '刑囚夹印'), undefined);
+  assert.equal(detectLianYangJiaYin(chart), null);
 });
 
 // ── 日月并明 ───────────────────────────────────────────────
