@@ -16,6 +16,7 @@ export interface FocusState {
   label: string;
   palace?: Palace;
   star?: Star;
+  starName?: string;
   siHua?: string;
 }
 
@@ -250,10 +251,10 @@ export default function InsightPanel({ chart, view, liunianYear, focus, onClearF
     } else if (focus.type === 'star' && focus.star && focus.palace) {
       prompt = `请分析【${focus.star.name}】星落于【${focus.palace.name}】${focus.star.siHua ? '化' + focus.star.siHua : ''}的影响，按结构输出：
 **【一句话结论】** **【核心判断】** **【命盘依据】** **【风险提醒】** **【行动建议】** **【继续追问】**`;
-    } else if (focus.type === 'sihua' && focus.star && focus.siHua) {
-      const palaceOfStar = chart.palaces.find(p => p.stars.some(s => s.name === focus.star!.name));
+    } else if (focus.type === 'sihua' && focus.starName && focus.siHua) {
+      const palaceOfStar = focus.palace ?? chart.palaces.find(p => p.stars.some(s => s.name === focus.starName));
       const viewLabel = view === 'daxian' ? '大限' : '流年';
-      prompt = `请分析【${viewLabel}${focus.star.name}化${focus.siHua}】落于【${palaceOfStar?.name ?? ''}】的飞化影响，按结构输出：
+      prompt = `请分析【${viewLabel}${focus.starName}化${focus.siHua}】落于【${palaceOfStar?.name ?? ''}】的飞化影响，按结构输出：
 **【一句话结论】** **【核心判断】** **【命盘依据】** **【风险提醒】** **【行动建议】** **【继续追问】**`;
     }
 
@@ -276,7 +277,7 @@ export default function InsightPanel({ chart, view, liunianYear, focus, onClearF
     if (!focus) return null;
     if (focus.type === 'palace') return focus.palace?.name;
     if (focus.type === 'star') return `${focus.star?.name} · ${focus.palace?.name}`;
-    if (focus.type === 'sihua') return `${focus.star?.name} 化${focus.siHua}`;
+    if (focus.type === 'sihua') return `${focus.starName ?? focus.star?.name ?? ''} 化${focus.siHua}`;
     return null;
   };
 

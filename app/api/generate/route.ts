@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { generateChart } from '@/lib/ziwei/algorithm';
+import { assertValidSolarDate, generateChart } from '@/lib/ziwei/algorithm';
 import type { BirthInfo } from '@/lib/ziwei/types';
 
 export const runtime = 'edge';
@@ -21,6 +21,11 @@ export async function POST(req: NextRequest) {
     }
     if (day < 1 || day > 31) {
       return NextResponse.json({ error: '日期无效' }, { status: 400 });
+    }
+    try {
+      assertValidSolarDate(year, month, day);
+    } catch {
+      return NextResponse.json({ error: '公历日期无效，请检查当月实际天数' }, { status: 400 });
     }
     if (hour < 0 || hour > 11) {
       return NextResponse.json({ error: '时辰无效' }, { status: 400 });

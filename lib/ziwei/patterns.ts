@@ -111,7 +111,7 @@ export function detectPatterns(chart: ZiweiChart): Pattern[] {
     });
   }
 
-  // ── 7. 日月同宫/对拱 ──────────────────────────────────────
+  // ── 7. 日月同宫/夹命 ──────────────────────────────────────
   const sunPalace = findStarPalace(chart, '太阳');
   const moonPalace = findStarPalace(chart, '太阴');
   if (sunPalace && moonPalace) {
@@ -122,14 +122,24 @@ export function detectPatterns(chart: ZiweiChart): Pattern[] {
         description: '太阳太阴同宫，光华映照，主人阴阳平衡，文武兼备，异性缘佳，事业顺遂，名声远播。',
         palaces: [sunPalace.name],
       });
-    } else if ((sunPalace.branch + 6) % 12 === moonPalace.branch) {
-      // 日月对拱
-      const inMing = sunPalace.branch === chart.mingGongBranch || moonPalace.branch === chart.mingGongBranch;
-      if (inMing) {
+    } else {
+      const sunStar = sunPalace.stars.find(s => s.type === 'major' && s.name === '太阳');
+      const moonStar = moonPalace.stars.find(s => s.type === 'major' && s.name === '太阴');
+      const leftBranch = (chart.mingGongBranch + 1) % 12;
+      const rightBranch = (chart.mingGongBranch + 11) % 12;
+      const flanksMing =
+        (sunPalace.branch === leftBranch && moonPalace.branch === rightBranch) ||
+        (sunPalace.branch === rightBranch && moonPalace.branch === leftBranch);
+      if (
+        flanksMing &&
+        mingStars.length === 0 &&
+        sunStar?.brightness === 'bright' &&
+        moonStar?.brightness === 'bright'
+      ) {
         patterns.push({
           name: '日月夹命',
           level: 'excellent',
-          description: '太阳太阴分居命宫两侧夹照，光明磊落，一生贵人相助，事业蓬勃，男主官贵，女主旺夫兴家。',
+          description: '太阳太阴分居命宫两侧相邻宫，庙旺夹照空宫命垣，光明磊落，一生贵人相助，事业蓬勃，男主官贵，女主旺夫兴家。',
           palaces: [sunPalace.name, moonPalace.name],
         });
       }
@@ -164,7 +174,7 @@ export function detectPatterns(chart: ZiweiChart): Pattern[] {
   const qianBranch = (chart.mingGongBranch + 6) % 12;
   for (const palace of chart.palaces) {
     if (palace.branch === chart.mingGongBranch || palace.branch === qianBranch) {
-      const jiStar = palace.stars.find(s => s.siHua === '忌' && s.type === 'major');
+      const jiStar = palace.stars.find(s => s.siHua === '忌');
       if (jiStar) {
         patterns.push({
           name: `${jiStar.name}化忌入${palace.name.replace('宫', '')}`,

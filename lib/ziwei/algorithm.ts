@@ -4,11 +4,24 @@ import {
   STEMS, BRANCHES, PALACE_NAMES_ORDER,
   NAYIN_ELEMENTS, ELEMENT_TO_JU, JU_NAMES,
   SI_HUA_TABLE, TIANKUI_TABLE, LUCUN_TABLE, TIANMA_TABLE,
+  ZIWEI_POSITION_TABLE, MAIN_STAR_TABLE, MALEFIC_STAR_TABLE,
   STAR_BRIGHTNESS
 } from './constants';
 
 // ─── 农历转换 ───────────────────────────────────────────────
+export function assertValidSolarDate(year: number, month: number, day: number): void {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)
+    || month < 1 || month > 12) {
+    throw new Error('公历日期无效');
+  }
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  if (day < 1 || day > daysInMonth) {
+    throw new Error('公历日期无效');
+  }
+}
+
 export function getLunarInfo(year: number, month: number, day: number): LunarInfo {
+  assertValidSolarDate(year, month, day);
   const solar = Solar.fromYmd(year, month, day);
   const lunar = solar.getLunar();
 
@@ -72,34 +85,19 @@ export function getWuxingJu(yearStem: number, mingGongBranch: number): number {
 }
 
 // ─── 紫微星位置 ──────────────────────────────────────────────
-// 公式: n = ceil(day/ju), skip = n*ju - day, pos = (2*(n-1) + skip) % 12
 export function getZiweiPosition(lunarDay: number, ju: number): number {
-  const n = Math.ceil(lunarDay / ju);
-  const skip = n * ju - lunarDay;
-  return (2 * (n - 1) + skip) % 12;
+  const position = ZIWEI_POSITION_TABLE[ju]?.[lunarDay - 1];
+  if (position === undefined) {
+    throw new Error('五行局须为2至6，农历生日须为1至30');
+  }
+  return position;
 }
 
 // ─── 十四主星位置 ────────────────────────────────────────────
 export function getMainStarPositions(ziweiPos: number): Record<string, number> {
-  const Z = ziweiPos;
-  const F = (14 - Z) % 12; // 天府
-
-  return {
-    '紫微': Z,
-    '天机': (Z + 11) % 12,       // Z-1
-    '太阳': (Z + 9) % 12,        // Z-3
-    '武曲': (Z + 8) % 12,        // Z-4
-    '天同': (Z + 7) % 12,        // Z-5
-    '廉贞': (Z + 6) % 12,        // Z-6
-    '天府': F,
-    '太阴': (F + 1) % 12,
-    '贪狼': (F + 2) % 12,
-    '巨门': (F + 3) % 12,
-    '天相': (F + 4) % 12,
-    '天梁': (F + 5) % 12,
-    '七杀': (F + 6) % 12,
-    '破军': (Z + 5) % 12,        // Z-7, 与巨门同宫
-  };
+  const positions = MAIN_STAR_TABLE[ziweiPos];
+  if (!positions) throw new Error('紫微星位置无效');
+  return { ...positions };
 }
 
 // ─── 辅星位置 ────────────────────────────────────────────────
@@ -109,11 +107,9 @@ export function getSupportingStarPositions(
   yearStem: number,
   yearBranch: number
 ): Record<string, number> {
-  // 文昌: 从戌起子年, 逆数
-  const wenChang = ((10 - yearBranch) % 12 + 12) % 12;
-
-  // 文曲: 从辰起子年, 顺数
-  const wenQu = (4 + yearBranch) % 12;
+  // 文昌、文曲按本生时支查表11。
+  const wenChang = (10 - hourBranch + 12) % 12;
+  const wenQu = (4 + hourBranch) % 12;
 
   // 左辅: 从辰起正月, 顺数
   const zuoFu = (4 + lunarMonth - 1) % 12;
@@ -130,21 +126,25 @@ export function getSupportingStarPositions(
   // 天马
   const tianma = TIANMA_TABLE[yearBranch] ?? 2;
 
+  // 擎羊、陀罗分别在禄存前、后一宫（教材表14）。
+  const qingYang = (lucun + 1) % 12;
+  const tuoLuo = (lucun + 11) % 12;
+
   // 地空: 从亥起子时, 逆数生时
   const diKong = ((11 - hourBranch) % 12 + 12) % 12;
 
   // 地劫: 从亥起子时, 顺数生时
   const diJie = (11 + hourBranch) % 12;
 
-  // 火星: 寅午戌年寅时起, 申子辰年戌时起, 巳酉丑年丑时起, 亥卯未年酉时起
-  const huoStarts = [11, 2, 11, 9, 11, 2, 2, 9, 11, 2, 9, 9]; // indexed by yearBranch for month... simplified
-  // 简化版火星（按年支）
-  const huoXingBase: Record<number, number> = { 2:2, 6:2, 10:2, 8:10, 0:10, 4:10, 5:1, 9:1, 1:1, 11:9, 3:9, 7:9 };
-  const huoXing = (((huoXingBase[yearBranch] ?? 2) + hourBranch - 1) % 12 + 12) % 12;
-
-  // 铃星
-  const lingXingBase: Record<number, number> = { 2:10, 6:10, 10:10, 8:3, 0:3, 4:3, 5:3, 9:3, 1:3, 11:10, 3:10, 7:10 };
-  const lingXing = (((lingXingBase[yearBranch] ?? 10) + hourBranch - 1) % 12 + 12) % 12;
+  const yearBranchGroup = ['寅午戌', '申子辰', '巳酉丑', '亥卯未'].find(
+    (group) => group.includes(BRANCHES[yearBranch])
+  );
+  const maleficRows = yearBranchGroup ? MALEFIC_STAR_TABLE[yearBranchGroup] : undefined;
+  const huoXing = maleficRows?.['火星']?.[hourBranch];
+  const lingXing = maleficRows?.['铃星']?.[hourBranch];
+  if (huoXing === undefined || lingXing === undefined) {
+    throw new Error('生年支或生时支无效');
+  }
 
   return {
     '文昌': wenChang,
@@ -155,6 +155,8 @@ export function getSupportingStarPositions(
     '天钺': tianyue,
     '禄存': lucun,
     '天马': tianma,
+    '擎羊': qingYang,
+    '陀罗': tuoLuo,
     '地空': diKong,
     '地劫': diJie,
     '火星': huoXing,
@@ -168,7 +170,7 @@ export function getDaXians(
   gender: 'male' | 'female',
   mingGongBranch: number,
   wuxingJu: number,
-  palaceNames: string[]
+  palaceNames: string[] | Record<number, string>
 ): DaXian[] {
   // 阳年男/阴年女: 顺行; 阴年男/阳年女: 逆行
   const isYangYear = yearStem % 2 === 0;
@@ -180,18 +182,18 @@ export function getDaXians(
     const startAge = wuxingJu + i * 10;
     const endAge = startAge + 9;
     const palaceBranch = ((mingGongBranch + direction * i) % 12 + 12) % 12;
-    const palaceName = palaceNames[palaceBranch] ?? PALACE_NAMES_ORDER[i];
+    const palaceName = palaceNames[palaceBranch];
     daXians.push({ startAge, endAge, palaceBranch, palaceName });
   }
   return daXians;
 }
 
 // ─── 宫名分配 ────────────────────────────────────────────────
-// 命宫分配到 mingGongBranch，然后顺时针: 兄弟, 夫妻, ...
+// 命宫分配到 mingGongBranch，然后逆时针: 兄弟, 夫妻, ...
 export function getPalaceNames(mingGongBranch: number): Record<number, string> {
   const names: Record<number, string> = {};
   for (let i = 0; i < 12; i++) {
-    const branch = (mingGongBranch + i) % 12;
+    const branch = (mingGongBranch - i + 12) % 12;
     names[branch] = PALACE_NAMES_ORDER[i];
   }
   return names;
@@ -210,11 +212,16 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
 
   // 1. 农历信息
   const lunarInfo = getLunarInfo(year, month, day);
-  const { lunarMonth, lunarDay, yearStem, yearBranch } = lunarInfo;
+  const { lunarMonth, lunarDay, yearStem, yearBranch, isLeapMonth } = lunarInfo;
+  // 金标准闰月作下月论；原农历月和闰月标志仍原样保留在输出中。
+  if (isLeapMonth && lunarMonth === 12) {
+    throw new Error('闰十二月跨年口径尚无教材依据，暂不能排盘');
+  }
+  const effectiveMonth = isLeapMonth ? lunarMonth + 1 : lunarMonth;
 
   // 2. 命宫 / 身宫
-  const mingGongBranch = getMingGongBranch(lunarMonth, hourBranch);
-  const shenGongBranch = getShenGongBranch(lunarMonth, hourBranch);
+  const mingGongBranch = getMingGongBranch(effectiveMonth, hourBranch);
+  const shenGongBranch = getShenGongBranch(effectiveMonth, hourBranch);
 
   // 3. 五行局
   const wuxingJu = getWuxingJu(yearStem, mingGongBranch);
@@ -227,7 +234,7 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
   const mainStars = getMainStarPositions(ziweiPos);
 
   // 6. 辅星
-  const supportStars = getSupportingStarPositions(lunarMonth, hourBranch, yearStem, yearBranch);
+  const supportStars = getSupportingStarPositions(effectiveMonth, hourBranch, yearStem, yearBranch);
 
   // 7. 四化（本命年干四化）
   const siHua = SI_HUA_TABLE[yearStem] ?? ['', '', '', ''];
@@ -242,11 +249,13 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
   const palaceNameMap = getPalaceNames(mingGongBranch);
 
   // 9. 大限
-  const daXians = getDaXians(yearStem, gender, mingGongBranch, wuxingJu, Object.values(palaceNameMap));
+  const daXians = getDaXians(yearStem, gender, mingGongBranch, wuxingJu, palaceNameMap);
 
-  // 10. 当前年龄和大限
-  const currentYear = new Date().getFullYear();
-  const currentAge = currentYear - year;
+  // 10. 当前虚岁和大限（按斗数农历生年，不按周岁）
+  const currentYear = Solar.fromYmd(
+    new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate()
+  ).getLunar().getYear();
+  const currentAge = currentYear - lunarInfo.lunarYear + 1;
   const currentDaXianIndex = daXians.findIndex(
     (dx) => currentAge >= dx.startAge && currentAge <= dx.endAge
   );
@@ -275,6 +284,7 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
       '文昌': 'lucky', '文曲': 'lucky', '左辅': 'lucky', '右弼': 'lucky',
       '天魁': 'lucky', '天钺': 'lucky', '禄存': 'lucky', '天马': 'lucky',
       '地空': 'sha', '地劫': 'sha', '火星': 'sha', '铃星': 'sha',
+      '擎羊': 'sha', '陀罗': 'sha',
     };
     for (const [name, pos] of Object.entries(supportStars)) {
       if (pos === b) {

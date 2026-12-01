@@ -20,7 +20,7 @@ export const SHICHEN = [
   { branch: 11, name: '亥时', range: '21:00-23:00' },
 ];
 
-// 十二宫名，从命宫顺时针
+// 十二宫名，从命宫逆排（地支索引递减）
 export const PALACE_NAMES_ORDER = [
   '命宫', '兄弟宫', '夫妻宫', '子女宫', '财帛宫', '疾厄宫',
   '迁移宫', '交友宫', '官禄宫', '田宅宫', '福德宫', '父母宫'
@@ -43,6 +43,71 @@ export const JU_NAMES: Record<number, string> = {
   2: '水二局', 3: '木三局', 4: '金四局', 5: '土五局', 6: '火六局'
 };
 
+// 紫微位置：倪海厦教材表7，按五行局、农历生日直接查表。
+const ZIWEI_POSITION_ROWS = {
+  2: '丑寅寅卯卯辰辰巳巳午午未未申申酉酉戌戌亥亥子子丑丑寅寅卯卯辰',
+  3: '辰丑寅巳寅卯午卯辰未辰巳申巳午酉午未戌未申亥申酉子酉戌丑戌亥',
+  4: '亥辰丑寅子巳寅卯丑午卯辰寅未辰巳卯申巳午辰酉午未巳戌未申午亥',
+  5: '午亥辰丑寅未子巳寅卯申丑午卯辰酉寅未辰巳戌卯申巳午亥辰酉午未',
+  6: '酉午亥辰丑寅戌未子巳寅卯亥申丑午卯辰子酉寅未辰巳丑戌卯申巳午',
+} as const;
+
+export const ZIWEI_POSITION_TABLE: Record<number, number[]> = Object.fromEntries(
+  Object.entries(ZIWEI_POSITION_ROWS).map(([ju, row]) => [
+    ju,
+    Array.from(row, (branch) => BRANCHES.indexOf(branch)),
+  ])
+);
+
+// 十四主星：教材表8/9/10；字符串下标分别为紫微、天府所在地支。
+const ZIWEI_SERIES_ROWS: Record<string, string> = {
+  '天机': '亥子丑寅卯辰巳午未申酉戌',
+  '太阳': '酉戌亥子丑寅卯辰巳午未申',
+  '武曲': '申酉戌亥子丑寅卯辰巳午未',
+  '天同': '未申酉戌亥子丑寅卯辰巳午',
+  '廉贞': '辰巳午未申酉戌亥子丑寅卯',
+};
+const TIANFU_BY_ZIWEI = '辰卯寅丑子亥戌酉申未午巳';
+const TIANFU_SERIES_ROWS: Record<string, string> = {
+  '太阴': '丑寅卯辰巳午未申酉戌亥子',
+  '贪狼': '寅卯辰巳午未申酉戌亥子丑',
+  '巨门': '卯辰巳午未申酉戌亥子丑寅',
+  '天相': '辰巳午未申酉戌亥子丑寅卯',
+  '天梁': '巳午未申酉戌亥子丑寅卯辰',
+  '七杀': '午未申酉戌亥子丑寅卯辰巳',
+  '破军': '戌亥子丑寅卯辰巳午未申酉',
+};
+
+export const MAIN_STAR_TABLE: Record<number, Record<string, number>> =
+  Object.fromEntries(BRANCHES.map((branch, ziweiPos) => {
+    const tianfuPos = BRANCHES.indexOf(TIANFU_BY_ZIWEI[ziweiPos]);
+    const positions: Record<string, number> = {
+      '紫微': ziweiPos,
+      '天府': tianfuPos,
+    };
+    for (const [star, row] of Object.entries(ZIWEI_SERIES_ROWS)) {
+      positions[star] = BRANCHES.indexOf(row[ziweiPos]);
+    }
+    for (const [star, row] of Object.entries(TIANFU_SERIES_ROWS)) {
+      positions[star] = BRANCHES.indexOf(row[tianfuPos]);
+    }
+    return [ziweiPos, positions];
+  }));
+
+// 火铃星：教材表11。四组按本生年支分组，十二格按本生时支。
+export const MALEFIC_STAR_TABLE: Record<string, Record<string, number[]>> =
+  Object.fromEntries(Object.entries({
+    '寅午戌': { '火星': '丑寅卯辰巳午未申酉戌亥子', '铃星': '卯辰巳午未申酉戌亥子丑寅' },
+    '申子辰': { '火星': '寅卯辰巳午未申酉戌亥子丑', '铃星': '戌亥子丑寅卯辰巳午未申酉' },
+    '巳酉丑': { '火星': '卯辰巳午未申酉戌亥子丑寅', '铃星': '戌亥子丑寅卯辰巳午未申酉' },
+    '亥卯未': { '火星': '酉戌亥子丑寅卯辰巳午未申', '铃星': '戌亥子丑寅卯辰巳午未申酉' },
+  }).map(([group, rows]) => [group, Object.fromEntries(
+    Object.entries(rows).map(([star, row]) => [
+      star,
+      Array.from(row, (branch) => BRANCHES.indexOf(branch)),
+    ])
+  )]));
+
 // 四化表（年干 → [化禄, 化权, 化科, 化忌]）
 export const SI_HUA_TABLE: Record<number, [string, string, string, string]> = {
   0: ['廉贞', '破军', '武曲', '太阳'],   // 甲
@@ -51,7 +116,7 @@ export const SI_HUA_TABLE: Record<number, [string, string, string, string]> = {
   3: ['太阴', '天同', '天机', '巨门'],   // 丁
   4: ['贪狼', '太阴', '右弼', '天机'],   // 戊
   5: ['武曲', '贪狼', '天梁', '文曲'],   // 己
-  6: ['太阳', '武曲', '太阴', '天同'],   // 庚
+  6: ['太阳', '武曲', '太阴', '天同'],   // 庚：以金标准引擎教材表14为准
   7: ['巨门', '太阳', '文曲', '文昌'],   // 辛
   8: ['天梁', '紫微', '左辅', '武曲'],   // 壬
   9: ['破军', '巨门', '太阴', '贪狼'],   // 癸
@@ -102,28 +167,33 @@ export const TIANMA_TABLE: Record<number, number> = {
   7: 5,   // 未年 → 巳
 };
 
-// 主星亮度表 [branch]: 主星亮度映射
-// 庙(bright) 旺(bright) 利(normal) 平(normal) 不利(dim) 陷(dim)
-export const STAR_BRIGHTNESS: Record<string, Record<number, string>> = {
-  '紫微': { 2:   'bright', 5: 'bright', 8: 'bright', 11: 'bright',
-            1: 'normal', 4: 'normal', 7: 'bright', 10: 'normal',
-            0: 'normal', 3: 'dim', 6: 'dim', 9: 'normal' },
-  '天机': { 5: 'bright', 11: 'bright', 3: 'bright', 9: 'bright',
-            1: 'normal', 7: 'normal', 2: 'dim', 8: 'dim',
-            0: 'normal', 4: 'normal', 6: 'normal', 10: 'normal' },
-  '太阳': { 3: 'bright', 4: 'bright', 5: 'bright', 6: 'bright',
-            7: 'normal', 8: 'normal', 9: 'normal', 10: 'dim',
-            11: 'dim', 0: 'dim', 1: 'dim', 2: 'normal' },
-  '武曲': { 2: 'bright', 5: 'bright', 8: 'bright', 11: 'bright',
-            0: 'normal', 3: 'normal', 6: 'normal', 9: 'normal',
-            1: 'dim', 4: 'dim', 7: 'dim', 10: 'dim' },
-  '天同': { 0: 'bright', 3: 'bright', 6: 'bright', 9: 'bright',
-            2: 'normal', 5: 'normal', 8: 'normal', 11: 'normal',
-            1: 'dim', 4: 'dim', 7: 'dim', 10: 'dim' },
-  '廉贞': { 2: 'bright', 5: 'bright', 8: 'bright', 11: 'bright',
-            0: 'normal', 3: 'normal', 6: 'normal', 9: 'normal',
-            1: 'dim', 4: 'dim', 7: 'dim', 10: 'dim' },
+// 主星亮度表：逐宫数组的索引为子0、丑1…亥11。
+// 《天纪·天机道》书页20：庙/旺→bright；得地/利益/平和→normal；不得地/陷→dim。
+const MAIN_STAR_BRIGHTNESS_ROWS: Record<string, string[]> = {
+  '紫微': ['平', '庙', '旺', '旺', '得', '旺', '庙', '庙', '旺', '旺', '得', '旺'],
+  '天机': ['庙', '庙', '得', '旺', '利', '平', '庙', '陷', '得', '旺', '利', '平'],
+  '太阳': ['陷', '不得地', '旺', '庙', '旺', '旺', '旺', '得', '得', '平', '不得地', '陷'],
+  '武曲': ['旺', '庙', '得', '利', '庙', '平', '旺', '庙', '得', '利', '庙', '平'],
+  '天同': ['旺', '不得地', '利', '平', '平', '庙', '陷', '不得地', '旺', '平', '平', '庙'],
+  '廉贞': ['平', '利', '庙', '平', '利', '陷', '平', '利', '庙', '平', '利', '陷'],
+  '天府': ['庙', '庙', '庙', '得', '庙', '得', '旺', '庙', '得', '旺', '庙', '得'],
+  '太阴': ['庙', '庙', '旺', '陷', '陷', '陷', '不得地', '不得地', '利', '旺', '旺', '庙'],
+  '贪狼': ['旺', '庙', '平', '利', '庙', '陷', '旺', '庙', '平', '利', '庙', '陷'],
+  '巨门': ['旺', '不得地', '庙', '庙', '陷', '旺', '旺', '不得地', '庙', '庙', '陷', '旺'],
+  '天相': ['庙', '庙', '庙', '陷', '得', '得', '庙', '得', '庙', '陷', '得', '得'],
+  '天梁': ['庙', '旺', '庙', '庙', '庙', '陷', '庙', '旺', '陷', '得', '庙', '陷'],
+  '七杀': ['旺', '庙', '庙', '旺', '庙', '平', '旺', '庙', '庙', '旺', '庙', '平'],
+  '破军': ['庙', '旺', '得', '陷', '旺', '平', '庙', '旺', '得', '陷', '旺', '平'],
 };
+
+export const STAR_BRIGHTNESS: Record<string, Record<number, string>> = Object.fromEntries(
+  Object.entries(MAIN_STAR_BRIGHTNESS_ROWS).map(([star, row]) => {
+    if (row.length !== 12) throw new Error(`${star}亮度表须为十二宫`);
+    return [star, Object.fromEntries(row.map((level, branch) => [
+      branch, level === '旺' || level === '庙' ? 'bright' : level === '陷' || level.startsWith('不') ? 'dim' : 'normal',
+    ]))];
+  })
+);
 
 // 主星描述（倪海夏体系）
 export const STAR_DESCRIPTIONS: Record<string, { keywords: string; nature: string; element: string }> = {

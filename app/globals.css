@@ -264,6 +264,44 @@ body {
 .animate-fade-up { animation: fade-up 0.5s ease forwards; }
 .animate-fade-in { animation: fade-in 0.4s ease forwards; }
 
+/* ─── 命盘工作台：窄屏单栏、整页纵向滚动 ─────────────────────── */
+.chart-workspace {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.chart-workspace-main,
+.chart-workspace-board,
+.chart-workspace-insight {
+  min-width: 0;
+}
+.chart-workspace-insight {
+  padding: 20px;
+}
+
+@media (max-width: 768px) {
+  .chart-workspace {
+    height: auto !important;
+  }
+  .chart-workspace-main {
+    display: flex !important;
+    flex-direction: column;
+    overflow: visible !important;
+  }
+  .chart-workspace-board,
+  .chart-workspace-insight {
+    overflow: visible !important;
+  }
+  .chart-workspace-board {
+    border-right: none !important;
+    border-bottom: 1px solid var(--bdr);
+    padding: 16px 12px 32px !important;
+  }
+  .chart-workspace-insight {
+    min-height: 520px;
+    padding: 16px 12px;
+  }
+}
+
 /* ─── 打印样式 ───────────────────────────────────────────── */
 @media print {
   .no-print { display: none !important; }
