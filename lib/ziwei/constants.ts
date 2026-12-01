@@ -1,3 +1,5 @@
+import type { BrightnessLevel, BrightnessRaw } from './types';
+
 // 天干 Heavenly Stems
 export const STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
 
@@ -196,33 +198,83 @@ export const TIANMA_TABLE: Record<number, number> = {
   7: 5,   // 未年 → 巳
 };
 
-// 主星亮度表：逐宫数组的索引为子0、丑1…亥11。
-// 《天纪·天机道》书页20：庙/旺→bright；得地/利益/平和→normal；不得地/陷→dim。
-const MAIN_STAR_BRIGHTNESS_ROWS: Record<string, string[]> = {
-  '紫微': ['平', '庙', '旺', '旺', '得', '旺', '庙', '庙', '旺', '旺', '得', '旺'],
-  '天机': ['庙', '庙', '得', '旺', '利', '平', '庙', '陷', '得', '旺', '利', '平'],
-  '太阳': ['陷', '不得地', '旺', '庙', '旺', '旺', '旺', '得', '得', '平', '不得地', '陷'],
-  '武曲': ['旺', '庙', '得', '利', '庙', '平', '旺', '庙', '得', '利', '庙', '平'],
-  '天同': ['旺', '不得地', '利', '平', '平', '庙', '陷', '不得地', '旺', '平', '平', '庙'],
-  '廉贞': ['平', '利', '庙', '平', '利', '陷', '平', '利', '庙', '平', '利', '陷'],
-  '天府': ['庙', '庙', '庙', '得', '庙', '得', '旺', '庙', '得', '旺', '庙', '得'],
-  '太阴': ['庙', '庙', '旺', '陷', '陷', '陷', '不得地', '不得地', '利', '旺', '旺', '庙'],
-  '贪狼': ['旺', '庙', '平', '利', '庙', '陷', '旺', '庙', '平', '利', '庙', '陷'],
-  '巨门': ['旺', '不得地', '庙', '庙', '陷', '旺', '旺', '不得地', '庙', '庙', '陷', '旺'],
-  '天相': ['庙', '庙', '庙', '陷', '得', '得', '庙', '得', '庙', '陷', '得', '得'],
-  '天梁': ['庙', '旺', '庙', '庙', '庙', '陷', '庙', '旺', '陷', '得', '庙', '陷'],
-  '七杀': ['旺', '庙', '庙', '旺', '庙', '平', '旺', '庙', '庙', '旺', '庙', '平'],
-  '破军': ['庙', '旺', '得', '陷', '旺', '平', '庙', '旺', '得', '陷', '旺', '平'],
+// 星曜亮度表：逐宫数组的索引为子0、丑1…亥11。null 表示案例盘面未印出该格。
+// 数据唯一来源：《天纪·天机道》书页22–41（PDF 物理页26–45）的 39 张案例盘面。
+// 盘面使用六档：庙 / 旺 / 平 / 闲 / 陷 / 地；不是书页20的七档庙旺利陷表。
+export const MAIN_STAR_BRIGHTNESS_ROWS: Record<string, (BrightnessRaw | null)[]> = {
+  '紫微': ['平', '庙', '庙', '旺', '陷', '旺', '庙', '庙', '旺', '平', '闲', '旺'],
+  '天机': ['庙', '陷', '旺', '旺', '庙', '平', '庙', '陷', '平', '旺', '庙', '平'],
+  '太阳': ['陷', '陷', '旺', '庙', '旺', '旺', '庙', '平', '闲', '闲', '陷', '陷'],
+  '武曲': ['旺', '庙', '闲', '陷', '庙', '平', '旺', '庙', '平', '旺', '庙', '平'],
+  '天同': ['旺', '陷', '闲', '庙', '平', '庙', '陷', '陷', '旺', '平', '平', '庙'],
+  '廉贞': ['平', '旺', '庙', '闲', '旺', '陷', '平', '庙', '庙', '平', '旺', '陷'],
+  '天府': ['庙', '庙', '庙', '平', '庙', '平', '旺', '庙', '平', '陷', '庙', '旺'],
+  '太阴': ['庙', '庙', '闲', '陷', '闲', '陷', '陷', '平', '平', '旺', '旺', '庙'],
+  '贪狼': ['旺', '庙', '平', '地', '庙', '陷', '旺', '庙', '平', '平', '庙', '陷'],
+  '巨门': ['旺', '旺', '庙', '庙', '平', '平', '旺', '陷', '庙', '庙', '旺', '旺'],
+  '天相': ['庙', '庙', '庙', '陷', '旺', '平', '旺', '闲', '庙', '陷', '庙', '平'],
+  '天梁': ['庙', '旺', '庙', '庙', '旺', '陷', '庙', '旺', '陷', '地', '旺', '陷'],
+  '七杀': ['旺', '庙', '庙', '陷', '旺', '平', '旺', '旺', '庙', '闲', '庙', '平'],
+  '破军': ['庙', '旺', '陷', '旺', '旺', '闲', '庙', '庙', '陷', '陷', '旺', '平'],
 };
 
-export const STAR_BRIGHTNESS: Record<string, Record<number, string>> = Object.fromEntries(
-  Object.entries(MAIN_STAR_BRIGHTNESS_ROWS).map(([star, row]) => {
-    if (row.length !== 12) throw new Error(`${star}亮度表须为十二宫`);
-    return [star, Object.fromEntries(row.map((level, branch) => [
-      branch, level === '旺' || level === '庙' ? 'bright' : level === '陷' || level.startsWith('不') ? 'dim' : 'normal',
-    ]))];
-  })
+// 辅星与煞星亮度表，来源与主星表相同。左辅/右弼/禄存在 39 张盘面上均不标亮度，
+// 因此整行为 null；其余星未印出的格同样为 null，不猜测。
+export const SUPPORT_STAR_BRIGHTNESS_ROWS: Record<string, (BrightnessRaw | null)[]> = {
+  '文昌': [null, null, null, '平', '旺', '庙', '陷', '平', '旺', '庙', '陷', '旺'],
+  '文曲': ['庙', '庙', '平', '旺', '庙', '庙', '陷', '旺', '平', '庙', '陷', '旺'],
+  '左辅': [null, null, null, null, null, null, null, null, null, null, null, null],
+  '右弼': [null, null, null, null, null, null, null, null, null, null, null, null],
+  '天魁': ['旺', '旺', null, '庙', null, null, '庙', null, null, null, null, '旺'],
+  '天钺': [null, null, '旺', null, null, '旺', null, '旺', '庙', '庙', null, null],
+  '禄存': [null, null, null, null, null, null, null, null, null, null, null, null],
+  '天马': [null, null, '旺', null, null, '平', null, null, '旺', null, null, '平'],
+  '擎羊': ['陷', '庙', null, '陷', '庙', null, '平', '庙', null, '陷', '庙', null],
+  '陀罗': [null, '庙', '陷', null, '庙', '陷', null, '庙', '陷', null, '庙', '陷'],
+  '火星': ['平', '旺', '庙', '平', '闲', '旺', '庙', '闲', '陷', '陷', null, '平'],
+  '铃星': ['陷', '陷', '庙', '庙', '旺', '旺', '庙', '旺', '旺', '陷', '庙', '庙'],
+  '地空': ['平', '陷', '陷', '平', '陷', '庙', '庙', '平', '庙', '庙', '陷', '陷'],
+  '地劫': ['陷', '陷', '平', '平', '陷', '闲', '庙', '平', '庙', '平', '平', '旺'],
+};
+
+export const BRIGHTNESS_TO_LEVEL: Record<BrightnessRaw, BrightnessLevel> = {
+  '庙': 'bright',
+  '旺': 'bright',
+  '平': 'normal',
+  '闲': 'normal',
+  '陷': 'dim',
+  '地': 'dim',
+};
+
+export const STAR_BRIGHTNESS_RAW: Record<string, Record<number, BrightnessRaw | null>> =
+  Object.fromEntries(
+    Object.entries({ ...MAIN_STAR_BRIGHTNESS_ROWS, ...SUPPORT_STAR_BRIGHTNESS_ROWS }).map(
+      ([star, row]) => {
+        if (row.length !== 12) throw new Error(`${star}亮度表须为十二宫`);
+        return [star, Object.fromEntries(row.map((raw, branch) => [branch, raw]))];
+      },
+    ),
+  );
+
+// 保留三档映射表供现有界面与规则使用；null 格不产生亮度结论。
+export const STAR_BRIGHTNESS: Record<string, Record<number, BrightnessLevel>> = Object.fromEntries(
+  Object.entries(STAR_BRIGHTNESS_RAW).map(([star, row]) => [
+    star,
+    Object.fromEntries(
+      Object.entries(row).flatMap(([branch, raw]) =>
+        raw ? [[Number(branch), BRIGHTNESS_TO_LEVEL[raw]]] : [],
+      ),
+    ),
+  ]),
 );
+
+export function getStarBrightness(
+  starName: string,
+  branch: number,
+): { brightness: BrightnessLevel; brightnessRaw: BrightnessRaw } | null {
+  const raw = STAR_BRIGHTNESS_RAW[starName]?.[branch] ?? null;
+  return raw ? { brightness: BRIGHTNESS_TO_LEVEL[raw], brightnessRaw: raw } : null;
+}
 
 // 主星描述（倪海夏体系）
 export const STAR_DESCRIPTIONS: Record<string, { keywords: string; nature: string; element: string }> = {

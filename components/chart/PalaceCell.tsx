@@ -230,6 +230,18 @@ export default function PalaceCell({
               >
                 {star.name}
               </span>
+              {star.brightnessRaw && (
+                <span
+                  style={{
+                    fontSize: '9px',
+                    color: 'var(--tx-3)',
+                    opacity: 0.7,
+                    lineHeight: 1,
+                  }}
+                >
+                  {star.brightnessRaw}
+                </span>
+              )}
               {star.siHua && (
                 <SiHuaBadge
                   siHua={star.siHua}
@@ -257,6 +269,7 @@ export default function PalaceCell({
             return (
               <span key={s.name} style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', fontSize: '9px', color: 'var(--quan)', opacity: 0.7 }}>
                 {s.name}
+                {s.brightnessRaw && <span style={{ color: 'var(--tx-3)' }}>{s.brightnessRaw}</span>}
                 {s.siHua && <SiHuaBadge siHua={s.siHua} />}
                 {overlaySiHua && <SiHuaBadge siHua={overlaySiHua} overlay label={overlayLabel} onClick={e => { e.stopPropagation(); onSiHuaBadgeClick?.(s.name, overlaySiHua); }} />}
               </span>
@@ -269,7 +282,10 @@ export default function PalaceCell({
       {shaStars.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3px' }}>
           {shaStars.map(s => (
-            <span key={s.name} style={{ fontSize: '9px', color: 'var(--ji)', opacity: 0.65 }}>{s.name}</span>
+            <span key={s.name} style={{ fontSize: '9px', color: 'var(--ji)', opacity: 0.65 }}>
+              {s.name}
+              {s.brightnessRaw && <span style={{ color: 'var(--tx-3)' }}>{s.brightnessRaw}</span>}
+            </span>
           ))}
         </div>
       )}

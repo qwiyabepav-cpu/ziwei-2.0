@@ -5,7 +5,7 @@ import {
   NAYIN_ELEMENTS, ELEMENT_TO_JU, JU_NAMES,
   SI_HUA_TABLE, TIANKUI_TABLE, LUCUN_TABLE, TIANMA_TABLE,
   ZIWEI_POSITION_TABLE, MAIN_STAR_TABLE, MALEFIC_STAR_TABLE,
-  STAR_BRIGHTNESS, CHANG_SHENG_NAMES, CHANG_SHENG_TABLE
+  getStarBrightness, CHANG_SHENG_NAMES, CHANG_SHENG_TABLE
 } from './constants';
 
 // ─── 农历转换 ───────────────────────────────────────────────
@@ -223,13 +223,6 @@ export function getChangShengByBranch(
   return result;
 }
 
-// ─── 主星亮度 ─────────────────────────────────────────────────
-function getStarBrightness(starName: string, branch: number): string {
-  const table = STAR_BRIGHTNESS[starName];
-  if (!table) return 'normal';
-  return table[branch] ?? 'normal';
-}
-
 // ─── 完整命盘生成 ────────────────────────────────────────────
 export function generateChart(birthInfo: BirthInfo): ZiweiChart {
   const { year, month, day, hour: hourBranch, gender } = birthInfo;
@@ -300,7 +293,7 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
         stars.push({
           name,
           type: 'major',
-          brightness: brightness as 'bright' | 'normal' | 'dim',
+          ...(brightness ?? {}),
           siHua: siHuaVal,
         });
       }
@@ -316,9 +309,11 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
     for (const [name, pos] of Object.entries(supportStars)) {
       if (pos === b) {
         const siHuaVal = siHuaMap[name];
+        const brightness = getStarBrightness(name, b);
         stars.push({
           name,
           type: supportStarTypes[name] ?? 'minor',
+          ...(brightness ?? {}),
           siHua: siHuaVal,
         });
       }

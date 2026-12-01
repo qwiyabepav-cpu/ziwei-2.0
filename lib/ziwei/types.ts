@@ -21,11 +21,18 @@ export interface LunarInfo {
 
 export type SiHua = '禄' | '权' | '科' | '忌';
 
+/** 教材盘面原字：庙 / 旺 / 平 / 闲 / 陷 / 地 */
+export type BrightnessRaw = '庙' | '旺' | '平' | '闲' | '陷' | '地';
+
+/** 供界面使用的三档亮度 */
+export type BrightnessLevel = 'bright' | 'normal' | 'dim';
+
 export interface Star {
   name: string;
   type: 'major' | 'minor' | 'lucky' | 'sha';
   siHua?: SiHua;
-  brightness?: 'bright' | 'normal' | 'dim';  // 庙旺利陷
+  brightness?: BrightnessLevel;  // 庙/旺→bright；平/闲→normal；陷/地→dim
+  brightnessRaw?: BrightnessRaw; // 盘面原始档位；无盘面依据时不输出
 }
 
 export interface Palace {
