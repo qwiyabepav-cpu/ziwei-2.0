@@ -67,6 +67,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave }
 
   const birthInfo = useMemo(() => formToBirthInfo(form), [form]);
   const branch = birthInfo.hour;
+  const isLateZi = birthInfo.isLateZi === true;
 
   const offsetMin = Math.round((form.longitude - 120) * 4);
   const shichenInfo = SHICHEN[branch];
@@ -102,7 +103,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave }
     ? [
         `${birthInfo.year}年${birthInfo.month}月${birthInfo.day}日`,
         form.city || (form.province ? form.province : ''),
-        form.unknownTime ? '时辰不详' : `${SHICHEN_NAMES[branch]}时`,
+        form.unknownTime ? '时辰不详' : `${SHICHEN_NAMES[branch]}时${isLateZi ? '（晚子）' : ''}`,
         form.gender === 'male' ? '男' : '女',
       ].filter(Boolean).join(' · ')
     : '';
@@ -367,6 +368,11 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave }
               </span>
             )}
           </div>
+          {isLateZi && (
+            <p style={{ fontSize: '10px', color: goldText, textAlign: 'center', marginTop: '4px', opacity: 0.8 }}>
+              晚子时（日柱按当日、时干按次日）
+            </p>
+          )}
         </div>
         <label style={{ display: 'flex', alignItems: 'center', gap: '7px', marginTop: '8px', cursor: 'pointer' }}>
           <input

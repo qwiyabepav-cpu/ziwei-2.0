@@ -3,6 +3,7 @@ export interface BirthInfo {
   month: number;     // Gregorian month (1-12)
   day: number;       // Gregorian day
   hour: number;      // 时辰 branch index (0=子, 1=丑, ... 11=亥)
+  isLateZi?: boolean; // true = 晚子时(23:00-24:00)；false = 早子时(00:00-01:00)或其他时辰
   gender: 'male' | 'female';
   name?: string;
   province?: string;   // 出生省份

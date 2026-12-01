@@ -8,6 +8,7 @@ import {
   getStarBrightness, CHANG_SHENG_NAMES, CHANG_SHENG_TABLE,
   MONTH_STAR_NAMES, MONTH_STAR_TABLE,
   TIME_STAR_NAMES, TIME_STAR_TABLE,
+  STEM_STAR_NAMES, STEM_STAR_TABLE,
   BRANCH_STAR_A_NAMES, BRANCH_STAR_A_TABLE,
   BRANCH_STAR_B_DIRECT_NAMES, BRANCH_STAR_B_DIRECT_TABLE
 } from './constants';
@@ -223,6 +224,17 @@ export function getTimeStarPositions(hourBranch: number): Record<string, number>
   );
 }
 
+// ─── 干系杂曜 ────────────────────────────────────────────────
+// 教材书页15《安干系诸星表》：天官、天福、天厨按本生年干直接查表。
+export function getStemStarPositions(yearStem: number): Record<string, number> {
+  if (!Number.isInteger(yearStem) || yearStem < 0 || yearStem > 9) {
+    throw new Error('生年干须为0至9');
+  }
+  return Object.fromEntries(
+    STEM_STAR_NAMES.map((star) => [star, STEM_STAR_TABLE[star][yearStem]])
+  );
+}
+
 // ─── 支系杂曜A ──────────────────────────────────────────────
 // 教材书页16《安支系诸星表》：红鸾、天喜、孤辰、寡宿、解神、天哭、天虚，
 // 均按本生年支直接查表，不涉及时辰。
@@ -396,10 +408,13 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
   // 11c. 时系杂曜（台辅、封诰），按本生时支安星。
   const timeStars = getTimeStarPositions(hourBranch);
 
-  // 11c. 支系杂曜A（红鸾、天喜、孤辰、寡宿、解神、天哭、天虚），按本生年支安星。
+  // 11d. 干系杂曜（天官、天福、天厨），按本生年干安星。
+  const stemStars = getStemStarPositions(yearStem);
+
+  // 11e. 支系杂曜A（红鸾、天喜、孤辰、寡宿、解神、天哭、天虚），按本生年支安星。
   const branchStarsA = getBranchStarAPositions(yearBranch);
 
-  // 11d. 支系杂曜B（龙池、凤阁、蜚廉、破碎、天空、月德、天才、天寿）。
+  // 11f. 支系杂曜B（龙池、凤阁、蜚廉、破碎、天空、月德、天才、天寿）。
   const branchStarsB = getBranchStarBPositions(yearBranch, mingGongBranch, shenGongBranch);
 
   // 12. 组装十二宫
@@ -462,6 +477,13 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
       }
     }
 
+    // 干系杂曜
+    for (const [name, pos] of Object.entries(stemStars)) {
+      if (pos === b) {
+        stars.push({ name, type: 'minor' });
+      }
+    }
+
     // 支系杂曜A
     for (const [name, pos] of Object.entries(branchStarsA)) {
       if (pos === b) {
@@ -492,7 +514,8 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
   }
 
   return {
-    birthInfo,
+    // 晚子时仅影响时柱时干，日柱与农历日仍按出生当日，绝不把农历日推进一天。
+    birthInfo: { ...birthInfo, isLateZi: birthInfo.isLateZi === true },
     lunarInfo,
     mingGongBranch,
     shenGongBranch,

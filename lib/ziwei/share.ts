@@ -58,6 +58,8 @@ export function formToBirthInfo(form: BirthFormState): BirthInfo {
   const clockHour = parseInt(form.clockHour) || 0;
   const clockMinute = parseInt(form.clockMinute) || 0;
   const useTrueSolar = form.trueSolar === true && !!form.province;
+  // 教材：23:00-24:00 为晚子时，日柱仍按当日，仅时干改用次日日干起五鼠遁。
+  const isLateZi = !form.unknownTime && clockHour === 23;
   const corrected = form.unknownTime
     ? { year: y, month: m, day: d, hour: 0 }
     : useTrueSolar
@@ -68,6 +70,7 @@ export function formToBirthInfo(form: BirthFormState): BirthInfo {
     month: corrected.month,
     day: corrected.day,
     hour: corrected.hour,
+    isLateZi,
     gender: form.gender,
     name: form.name || undefined,
     province: form.province || undefined,

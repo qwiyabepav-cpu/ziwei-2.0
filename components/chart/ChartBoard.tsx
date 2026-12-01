@@ -183,6 +183,8 @@ export default function ChartBoard({
             {chart.lunarInfo.isLeapMonth ? '闰' : ''}
             {chart.lunarInfo.lunarMonth}月·
             {chart.lunarInfo.lunarDay}日
+            <br />
+            {BRANCHES[chart.birthInfo.hour]}时{chart.birthInfo.isLateZi ? '（晚子）' : ''}
           </div>
         </div>
 

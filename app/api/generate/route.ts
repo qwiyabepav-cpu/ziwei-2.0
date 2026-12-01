@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 接口边界按运行时数据校验，不能依赖 TypeScript 类型声明。
-    const { year, month, day, hour, gender } = body as BirthInfo;
+    const { year, month, day, hour, gender, isLateZi } = body as BirthInfo;
     if (year === undefined || month === undefined || day === undefined || hour === undefined || gender === undefined) {
       return NextResponse.json({ error: '请提供完整的出生信息' }, { status: 400 });
     }
@@ -26,6 +26,9 @@ export async function POST(req: NextRequest) {
     }
     if (!Number.isInteger(hour) || hour < 0 || hour > 11) {
       return NextResponse.json({ error: '时辰无效' }, { status: 400 });
+    }
+    if (isLateZi !== undefined && typeof isLateZi !== 'boolean') {
+      return NextResponse.json({ error: '晚子时标记无效' }, { status: 400 });
     }
     if (gender !== 'male' && gender !== 'female') {
       return NextResponse.json({ error: '性别无效' }, { status: 400 });

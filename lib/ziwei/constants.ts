@@ -172,6 +172,26 @@ export const TIME_STAR_TABLE: Record<TimeStarName, number[]> =
     }),
   ) as Record<TimeStarName, number[]>;
 
+// 干系杂曜：教材书页15《安干系诸星表》，按本生年干安之。
+// 每行十格依次对应甲、乙、丙……癸年干。
+export const STEM_STAR_NAMES = ['天官', '天福', '天厨'] as const;
+export type StemStarName = typeof STEM_STAR_NAMES[number];
+
+const STEM_STAR_ROWS: Record<StemStarName, string> = {
+  '天官': '未辰巳寅卯酉亥酉戌午',
+  '天福': '酉申子亥卯寅午巳午巳',
+  '天厨': '巳午子巳午申寅午酉亥',
+};
+
+export const STEM_STAR_TABLE: Record<StemStarName, number[]> =
+  Object.fromEntries(
+    STEM_STAR_NAMES.map((star) => {
+      const row = STEM_STAR_ROWS[star];
+      if (row.length !== 10) throw new Error(`${star}干系表须为十天干`);
+      return [star, Array.from(row, (branch) => BRANCHES.indexOf(branch))];
+    }),
+  ) as Record<StemStarName, number[]>;
+
 // 支系杂曜A：教材书页16《安支系诸星表》，按本生年支安之。
 // 每行十二格依次对应子、丑、寅……亥年。
 export const BRANCH_STAR_A_NAMES = ['红鸾', '天喜', '孤辰', '寡宿', '解神', '天哭', '天虚'] as const;
