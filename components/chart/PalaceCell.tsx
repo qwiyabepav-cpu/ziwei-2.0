@@ -72,6 +72,7 @@ export default function PalaceCell({
   const majorStars = stars.filter(s => s.type === 'major');
   const luckyStars = stars.filter(s => s.type === 'lucky');
   const shaStars   = stars.filter(s => s.type === 'sha');
+  const minorStars = stars.filter(s => s.type === 'minor');
 
   let bg = 'white';
   let borderColor = 'var(--bdr)';
@@ -285,6 +286,17 @@ export default function PalaceCell({
             <span key={s.name} style={{ fontSize: '9px', color: 'var(--ji)', opacity: 0.65 }}>
               {s.name}
               {s.brightnessRaw && <span style={{ color: 'var(--tx-3)' }}>{s.brightnessRaw}</span>}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* 月系杂曜 */}
+      {minorStars.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3px' }}>
+          {minorStars.map(s => (
+            <span key={s.name} style={{ fontSize: '9px', color: 'var(--tx-3)', opacity: 0.75 }}>
+              {s.name}
             </span>
           ))}
         </div>

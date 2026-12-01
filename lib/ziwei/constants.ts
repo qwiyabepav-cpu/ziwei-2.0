@@ -125,6 +125,28 @@ export const MAIN_STAR_TABLE: Record<number, Record<string, number>> =
     return [ziweiPos, positions];
   }));
 
+// 月系杂曜：教材书页15《安月系诸星表》（按本生月安之，闰月生人作下月论）。
+// 每行十二格依次对应正月、二月……十二月。
+export const MONTH_STAR_NAMES = ['天刑', '天姚', '天巫', '天月', '阴煞'] as const;
+export type MonthStarName = typeof MONTH_STAR_NAMES[number];
+
+const MONTH_STAR_ROWS: Record<MonthStarName, string> = {
+  '天刑': '酉戌亥子丑寅卯辰巳午未申',
+  '天姚': '丑寅卯辰巳午未申酉戌亥子',
+  '天巫': '巳申寅亥巳申寅亥巳申寅亥',
+  '天月': '戌巳辰寅未卯亥未寅午戌寅',
+  '阴煞': '寅子戌申午辰寅子戌申午辰',
+};
+
+export const MONTH_STAR_TABLE: Record<MonthStarName, number[]> =
+  Object.fromEntries(
+    MONTH_STAR_NAMES.map((star) => {
+      const row = MONTH_STAR_ROWS[star];
+      if (row.length !== 12) throw new Error(`${star}月系表须为十二月`);
+      return [star, Array.from(row, (branch) => BRANCHES.indexOf(branch))];
+    }),
+  ) as Record<MonthStarName, number[]>;
+
 // 火铃星：教材表11。四组按本生年支分组，十二格按本生时支。
 export const MALEFIC_STAR_TABLE: Record<string, Record<string, number[]>> =
   Object.fromEntries(Object.entries({

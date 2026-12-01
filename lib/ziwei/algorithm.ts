@@ -5,7 +5,8 @@ import {
   NAYIN_ELEMENTS, ELEMENT_TO_JU, JU_NAMES,
   SI_HUA_TABLE, TIANKUI_TABLE, LUCUN_TABLE, TIANMA_TABLE,
   ZIWEI_POSITION_TABLE, MAIN_STAR_TABLE, MALEFIC_STAR_TABLE,
-  getStarBrightness, CHANG_SHENG_NAMES, CHANG_SHENG_TABLE
+  getStarBrightness, CHANG_SHENG_NAMES, CHANG_SHENG_TABLE,
+  MONTH_STAR_NAMES, MONTH_STAR_TABLE
 } from './constants';
 
 // ─── 农历转换 ───────────────────────────────────────────────
@@ -164,6 +165,18 @@ export function getSupportingStarPositions(
   };
 }
 
+// ─── 月系杂曜 ────────────────────────────────────────────────
+// 教材书页15《安月系诸星表》：按本生月安之，闰月生人作下月论。
+// 传入的 month 须与 generateChart 的 effectiveMonth（闰月已作下月）一致。
+export function getMonthStarPositions(lunarMonth: number): Record<string, number> {
+  if (!Number.isInteger(lunarMonth) || lunarMonth < 1 || lunarMonth > 12) {
+    throw new Error('农历月份须为1至12');
+  }
+  return Object.fromEntries(
+    MONTH_STAR_NAMES.map((star) => [star, MONTH_STAR_TABLE[star][lunarMonth - 1]])
+  );
+}
+
 // ─── 大限 ────────────────────────────────────────────────────
 export function getDaXians(
   yearStem: number,
@@ -287,7 +300,10 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
   // 10b. 长生十二神（按五行局与阴阳男女，教材书页16）
   const changShengByBranch = getChangShengByBranch(yearStem, gender, wuxingJu);
 
-  // 11. 组装十二宫
+  // 11. 月系杂曜（天刑、天姚、天巫、天月、阴煞），闰月与命宫同用 effectiveMonth。
+  const monthStars = getMonthStarPositions(effectiveMonth);
+
+  // 12. 组装十二宫
   const palaces: Palace[] = [];
   for (let b = 0; b < 12; b++) {
     const stars: Star[] = [];
@@ -323,6 +339,13 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
           ...(brightness ?? {}),
           siHua: siHuaVal,
         });
+      }
+    }
+
+    // 月系杂曜
+    for (const [name, pos] of Object.entries(monthStars)) {
+      if (pos === b) {
+        stars.push({ name, type: 'minor' });
       }
     }
 
