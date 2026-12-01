@@ -39,7 +39,7 @@ export default function ChartPage() {
     const fullForm: BirthFormState = {
       name: '', year: '', month: '', day: '',
       clockHour: '8', clockMinute: '0', unknownTime: false,
-      province: '', city: '', longitude: 120, gender: 'male',
+      province: '', city: '', longitude: 120, trueSolar: false, gender: 'male',
       ...formData,
     };
     setSavedForm(fullForm);

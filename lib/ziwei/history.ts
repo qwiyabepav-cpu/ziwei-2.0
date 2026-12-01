@@ -19,12 +19,14 @@ export function historyDedupKey(form: BirthFormState): string {
     province: form.province || '',
     city: form.city || '',
     longitude: Number.isFinite(form.longitude) ? form.longitude : 120,
+    trueSolar: form.trueSolar === true,
     gender: form.gender === 'female' ? 'female' : 'male',
   };
   const { name, ...birthInput } = formToBirthInfo(normalized);
   return JSON.stringify({
     ...birthInput,
     unknownTime: normalized.unknownTime,
+    trueSolar: normalized.trueSolar,
   });
 }
 

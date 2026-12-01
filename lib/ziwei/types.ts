@@ -7,7 +7,7 @@ export interface BirthInfo {
   name?: string;
   province?: string;   // 出生省份
   city?: string;       // 出生城市
-  longitude?: number;  // 出生地经度（用于真太阳时校正）
+  longitude?: number;  // 出生地经度（仅记录；开启经度校正时参与换算）
 }
 
 export interface LunarInfo {

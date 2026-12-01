@@ -12,6 +12,9 @@ export interface SolarBirthTime {
  * 将北京时间按经度差校正为地方平太阳时，并返回完整公历日期与时辰支 (0-11)。
  * 仅计算经度均时差，不含 equation of time（真太阳时均时差），因此不是精确真太阳时。
  * 使用 UTC 日期运算，避免运行环境时区影响跨日、跨月和跨年结果。
+ *
+ * 非《天机道》教材口径：教材「定生时诀」按发旋或小儿临盆睡相直接定时辰，
+ * 没有经度校正、真太阳时或均时差的依据。本函数仅供显式开启的可选校正使用，默认不调用。
  */
 export function calcSolarBirthTime(
   year: number,
@@ -36,21 +39,30 @@ export function calcSolarBirthTime(
   };
 }
 
-/** BirthFormState → BirthInfo（公历日期随经度校正同步跨日） */
+/** 按北京时间的钟表时刻换算时辰支 (0-11)，不改变公历日期。 */
+function clockTimeToHourBranch(clockHour: number, clockMinute: number): number {
+  const minutes = clockHour * 60 + clockMinute;
+  if (minutes >= 23 * 60 || minutes < 60) return 0;
+  return Math.floor((minutes - 60) / 120) + 1;
+}
+
+/**
+ * BirthFormState → BirthInfo。
+ * 默认按用户填写的钟表时间直接定时辰，符合教材口径；
+ * 仅当 trueSolar === true 且选择了出生地时，才按经度校正并同步跨日。
+ */
 export function formToBirthInfo(form: BirthFormState): BirthInfo {
   const y = parseInt(form.year) || 0;
   const m = parseInt(form.month) || 0;
   const d = parseInt(form.day) || 0;
-  // 未选择出生地时沿用原行为：使用东经 120°，不作经度校正。
-  const longitude = form.province ? form.longitude : 120;
+  const clockHour = parseInt(form.clockHour) || 0;
+  const clockMinute = parseInt(form.clockMinute) || 0;
+  const useTrueSolar = form.trueSolar === true && !!form.province;
   const corrected = form.unknownTime
     ? { year: y, month: m, day: d, hour: 0 }
-    : calcSolarBirthTime(
-        y, m, d,
-        parseInt(form.clockHour) || 0,
-        parseInt(form.clockMinute) || 0,
-        longitude,
-      );
+    : useTrueSolar
+      ? calcSolarBirthTime(y, m, d, clockHour, clockMinute, form.longitude)
+      : { year: y, month: m, day: d, hour: clockTimeToHourBranch(clockHour, clockMinute) };
   return {
     year: corrected.year,
     month: corrected.month,
@@ -80,6 +92,7 @@ export function formToSearchParams(form: BirthFormState): URLSearchParams {
   if (form.province) p.set('p', form.province);
   if (form.city) p.set('c', form.city);
   if (form.longitude && form.longitude !== 120) p.set('lo', String(form.longitude));
+  if (form.trueSolar) p.set('ts', '1');
   p.set('g', form.gender === 'male' ? 'm' : 'f');
   return p;
 }
@@ -101,6 +114,7 @@ export function searchParamsToForm(params: URLSearchParams): Partial<BirthFormSt
     province: params.get('p') || '',
     city: params.get('c') || '',
     longitude: parseFloat(params.get('lo') || '120'),
+    trueSolar: params.get('ts') === '1',
     gender: params.get('g') === 'f' ? 'female' : 'male',
   };
 }

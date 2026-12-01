@@ -18,6 +18,7 @@ export interface BirthFormState {
   province: string;
   city: string;
   longitude: number;
+  trueSolar?: boolean;
   gender: 'male' | 'female';
 }
 
@@ -52,6 +53,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave }
     province: initialData?.province ?? '',
     city: initialData?.city ?? '',
     longitude: initialData?.longitude ?? 120,
+    trueSolar: initialData?.trueSolar ?? false,
     gender: initialData?.gender ?? 'male',
   });
 
@@ -266,7 +268,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave }
 
       {/* ── 出生地点 ── */}
       <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>出生地点（用于真太阳时校正）</label>
+        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>出生地点（仅作记录）</label>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
           <select
             value={form.province}
@@ -295,7 +297,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave }
           </select>
         </div>
         <AnimatePresence mode="wait">
-          {form.province ? (
+          {form.province && (
             <motion.p
               key="location-info"
               initial={{ opacity: 0 }}
@@ -303,20 +305,25 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave }
               exit={{ opacity: 0 }}
               style={{ fontSize: '10px', color: isDark ? 'rgba(60,120,160,1)' : 'rgba(100,70,10,0.5)', marginTop: '5px' }}
             >
-              {form.city || '（请选择城市）'} · 经度 {form.longitude.toFixed(1)}°E · 时差 {offsetMin > 0 ? '+' : ''}{offsetMin} 分钟
-            </motion.p>
-          ) : (
-            <motion.p
-              key="location-hint"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              style={{ fontSize: '10px', color: isDark ? 'rgba(42,64,96,1)' : 'rgba(140,100,20,0.45)', marginTop: '5px' }}
-            >
-              * 倪海夏批命用真太阳时，建议填写出生地以自动校正时辰
+              {form.city || '（请选择城市）'} · 经度 {form.longitude.toFixed(1)}°E · 时差 {offsetMin > 0 ? '+' : ''}{offsetMin} 分钟（仅在开启校正时生效）
             </motion.p>
           )}
         </AnimatePresence>
+        <p style={{ fontSize: '10px', color: isDark ? 'rgba(42,64,96,1)' : 'rgba(140,100,20,0.45)', marginTop: '5px' }}>
+          出生地仅作记录，不影响排盘；教材按报出的时辰直接起盘
+        </p>
+        <label style={{ display: 'flex', alignItems: 'flex-start', gap: '7px', marginTop: '8px', cursor: form.province ? 'pointer' : 'not-allowed' }}>
+          <input
+            type="checkbox"
+            checked={form.trueSolar === true}
+            disabled={!form.province}
+            onChange={e => setForm({ ...form, trueSolar: e.target.checked })}
+            style={{ width: '14px', height: '14px', borderRadius: '4px', cursor: form.province ? 'pointer' : 'not-allowed', marginTop: '1px' }}
+          />
+          <span style={{ fontSize: '10px', color: isDark ? 'rgba(58,80,112,1)' : 'rgba(140,100,20,0.45)', lineHeight: 1.5 }}>
+            按出生地经度校正时辰（非教材口径，默认关）
+          </span>
+        </label>
       </div>
 
       {/* ── 出生时间 ── */}
@@ -343,9 +350,11 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave }
               ))}
             </select>
           </div>
-          {/* 真太阳时结果 */}
+          {/* 排盘时辰结果 */}
           <div style={{ textAlign: 'center', padding: '4px 0', display: form.unknownTime ? 'none' : 'block' }}>
-            <span style={{ fontSize: '10px', color: isDark ? 'rgba(42,80,112,1)' : 'rgba(140,100,20,0.5)' }}>真太阳时 → </span>
+            <span style={{ fontSize: '10px', color: isDark ? 'rgba(42,80,112,1)' : 'rgba(140,100,20,0.5)' }}>
+              {form.trueSolar === true && form.province ? '经度校正 → ' : '按时辰起盘 → '}
+            </span>
             <span style={{ fontSize: '15px', color: goldText, fontWeight: 600, letterSpacing: '0.08em' }}>
               {birthInfo.year !== y || birthInfo.month !== m || birthInfo.day !== d
                 ? `${birthInfo.month}月${birthInfo.day}日 `
