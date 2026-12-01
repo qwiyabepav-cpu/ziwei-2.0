@@ -153,6 +153,25 @@ export const MONTH_STAR_TABLE: Record<MonthStarName, number[]> =
 export const DAY_STAR_NAMES = ['三台', '八座', '恩光', '天贵'] as const;
 export type DayStarName = typeof DAY_STAR_NAMES[number];
 
+// 时系杂曜：教材书页14《安时系诸星表》，按本生时支安之。
+// 每行十二格依次对应子、丑、寅……亥时。
+export const TIME_STAR_NAMES = ['台辅', '封诰'] as const;
+export type TimeStarName = typeof TIME_STAR_NAMES[number];
+
+const TIME_STAR_ROWS: Record<TimeStarName, string> = {
+  '台辅': '午未申酉戌亥子丑寅卯辰巳',
+  '封诰': '寅卯辰巳午未申酉戌亥子丑',
+};
+
+export const TIME_STAR_TABLE: Record<TimeStarName, number[]> =
+  Object.fromEntries(
+    TIME_STAR_NAMES.map((star) => {
+      const row = TIME_STAR_ROWS[star];
+      if (row.length !== 12) throw new Error(`${star}时系表须为十二时辰`);
+      return [star, Array.from(row, (branch) => BRANCHES.indexOf(branch))];
+    }),
+  ) as Record<TimeStarName, number[]>;
+
 // 支系杂曜A：教材书页16《安支系诸星表》，按本生年支安之。
 // 每行十二格依次对应子、丑、寅……亥年。
 export const BRANCH_STAR_A_NAMES = ['红鸾', '天喜', '孤辰', '寡宿', '解神', '天哭', '天虚'] as const;

@@ -7,6 +7,7 @@ import {
   ZIWEI_POSITION_TABLE, MAIN_STAR_TABLE, MALEFIC_STAR_TABLE,
   getStarBrightness, CHANG_SHENG_NAMES, CHANG_SHENG_TABLE,
   MONTH_STAR_NAMES, MONTH_STAR_TABLE,
+  TIME_STAR_NAMES, TIME_STAR_TABLE,
   BRANCH_STAR_A_NAMES, BRANCH_STAR_A_TABLE,
   BRANCH_STAR_B_DIRECT_NAMES, BRANCH_STAR_B_DIRECT_TABLE
 } from './constants';
@@ -211,6 +212,17 @@ export function getDayStarPositions(
   };
 }
 
+// ─── 时系杂曜 ────────────────────────────────────────────────
+// 教材书页14《安时系诸星表》：台辅、封诰均按本生时支直接查表。
+export function getTimeStarPositions(hourBranch: number): Record<string, number> {
+  if (!Number.isInteger(hourBranch) || hourBranch < 0 || hourBranch > 11) {
+    throw new Error('生时支须为0至11');
+  }
+  return Object.fromEntries(
+    TIME_STAR_NAMES.map((star) => [star, TIME_STAR_TABLE[star][hourBranch]])
+  );
+}
+
 // ─── 支系杂曜A ──────────────────────────────────────────────
 // 教材书页16《安支系诸星表》：红鸾、天喜、孤辰、寡宿、解神、天哭、天虚，
 // 均按本生年支直接查表，不涉及时辰。
@@ -381,6 +393,9 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
   // 11b. 日系杂曜（三台、八座、恩光、天贵），复用上面的辅星锚点。
   const dayStars = getDayStarPositions(lunarDay, supportStars);
 
+  // 11c. 时系杂曜（台辅、封诰），按本生时支安星。
+  const timeStars = getTimeStarPositions(hourBranch);
+
   // 11c. 支系杂曜A（红鸾、天喜、孤辰、寡宿、解神、天哭、天虚），按本生年支安星。
   const branchStarsA = getBranchStarAPositions(yearBranch);
 
@@ -435,6 +450,13 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
 
     // 日系杂曜
     for (const [name, pos] of Object.entries(dayStars)) {
+      if (pos === b) {
+        stars.push({ name, type: 'minor' });
+      }
+    }
+
+    // 时系杂曜
+    for (const [name, pos] of Object.entries(timeStars)) {
       if (pos === b) {
         stars.push({ name, type: 'minor' });
       }
