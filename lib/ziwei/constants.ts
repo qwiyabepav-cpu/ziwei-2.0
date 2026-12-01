@@ -153,6 +153,30 @@ export const MONTH_STAR_TABLE: Record<MonthStarName, number[]> =
 export const DAY_STAR_NAMES = ['三台', '八座', '恩光', '天贵'] as const;
 export type DayStarName = typeof DAY_STAR_NAMES[number];
 
+// 支系杂曜A：教材书页16《安支系诸星表》，按本生年支安之。
+// 每行十二格依次对应子、丑、寅……亥年。
+export const BRANCH_STAR_A_NAMES = ['红鸾', '天喜', '孤辰', '寡宿', '解神', '天哭', '天虚'] as const;
+export type BranchStarAName = typeof BRANCH_STAR_A_NAMES[number];
+
+const BRANCH_STAR_A_ROWS: Record<BranchStarAName, string> = {
+  '红鸾': '卯寅丑子亥戌酉申未午巳辰',
+  '天喜': '酉申未午巳辰卯寅丑子亥戌',
+  '孤辰': '寅寅巳巳巳申申申亥亥亥寅',
+  '寡宿': '戌戌丑丑丑辰辰辰未未未戌',
+  '解神': '戌酉申未午巳辰卯寅丑子亥',
+  '天哭': '午巳辰卯寅丑子亥戌酉申未',
+  '天虚': '午未申酉戌亥子丑寅卯辰巳',
+};
+
+export const BRANCH_STAR_A_TABLE: Record<BranchStarAName, number[]> =
+  Object.fromEntries(
+    BRANCH_STAR_A_NAMES.map((star) => {
+      const row = BRANCH_STAR_A_ROWS[star];
+      if (row.length !== 12) throw new Error(`${star}支系表须为十二地支`);
+      return [star, Array.from(row, (branch) => BRANCHES.indexOf(branch))];
+    }),
+  ) as Record<BranchStarAName, number[]>;
+
 // 火铃星：教材表11。四组按本生年支分组，十二格按本生时支。
 export const MALEFIC_STAR_TABLE: Record<string, Record<string, number[]>> =
   Object.fromEntries(Object.entries({
