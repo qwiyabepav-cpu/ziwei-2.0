@@ -85,10 +85,10 @@ export function formToSearchParams(form: BirthFormState): URLSearchParams {
   p.set('d', form.day);
   if (form.unknownTime) {
     p.set('u', '1');
-  } else {
-    p.set('h', form.clockHour);
-    p.set('mi', form.clockMinute);
   }
+  // 即使时辰不详也保留用户填写的钟表时间，取消“不详”时不应变成默认08:00。
+  p.set('h', form.clockHour);
+  p.set('mi', form.clockMinute);
   if (form.province) p.set('p', form.province);
   if (form.city) p.set('c', form.city);
   if (form.longitude && form.longitude !== 120) p.set('lo', String(form.longitude));

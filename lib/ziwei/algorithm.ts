@@ -223,6 +223,18 @@ export function getChangShengByBranch(
   return result;
 }
 
+// ─── 当前虚岁 / 大限 ────────────────────────────────────────
+/** 按当日农历年与出生农历年计算虚岁，不依赖宿主机当前日期。 */
+export function getCurrentAge(birthLunarYear: number, now: Date): number {
+  const today = Solar.fromYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  return today.getLunar().getYear() - birthLunarYear + 1;
+}
+
+export function getCurrentDaXianIndex(currentAge: number, daXians: DaXian[]): number {
+  // -1 为显式童限：未达首限岁数时不选中任何宫位。
+  return daXians.findIndex(dx => currentAge >= dx.startAge && currentAge <= dx.endAge);
+}
+
 // ─── 完整命盘生成 ────────────────────────────────────────────
 export function generateChart(birthInfo: BirthInfo): ZiweiChart {
   const { year, month, day, hour: hourBranch, gender } = birthInfo;
@@ -269,13 +281,8 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
   const daXians = getDaXians(yearStem, gender, mingGongBranch, wuxingJu, palaceNameMap);
 
   // 10. 当前虚岁和大限（按斗数农历生年，不按周岁）
-  const currentYear = Solar.fromYmd(
-    new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate()
-  ).getLunar().getYear();
-  const currentAge = currentYear - lunarInfo.lunarYear + 1;
-  const currentDaXianIndex = daXians.findIndex(
-    (dx) => currentAge >= dx.startAge && currentAge <= dx.endAge
-  );
+  const currentAge = getCurrentAge(lunarInfo.lunarYear, new Date());
+  const currentDaXianIndex = getCurrentDaXianIndex(currentAge, daXians);
 
   // 10b. 长生十二神（按五行局与阴阳男女，教材书页16）
   const changShengByBranch = getChangShengByBranch(yearStem, gender, wuxingJu);

@@ -43,6 +43,7 @@ export default function ChartPage() {
       ...formData,
     };
     setSavedForm(fullForm);
+    setFormKey(k => k + 1); // 深链接打开时，表单与后续分享均使用URL中的完整输入
     handleSubmit(formToBirthInfo(fullForm));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

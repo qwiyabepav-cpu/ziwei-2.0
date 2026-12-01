@@ -72,6 +72,43 @@ test('日月相邻但未均庙旺时不成日月夹命', () => {
   assert.ok(!detectPatterns(chart).some(p => p.name === '日月夹命'));
 });
 
+test('机月同梁：仅三颗主星会照时不得误报', () => {
+  const chart = makeChart(5, {
+    [5]: [{ name: '天机', type: 'major' }],
+    [1]: [{ name: '太阴', type: 'major' }],
+    [9]: [{ name: '天梁', type: 'major' }],
+  });
+  assert.ok(!detectPatterns(chart).some(p => p.name === '机月同梁格'));
+});
+
+test('机月同梁：四颗主星会齐命财官迁时成立', () => {
+  const chart = makeChart(5, {
+    [5]: [{ name: '天机', type: 'major' }],
+    [1]: [{ name: '太阴', type: 'major' }],
+    [9]: [{ name: '天梁', type: 'major' }],
+    [11]: [{ name: '天同', type: 'major' }],
+  });
+  assert.ok(detectPatterns(chart).some(p => p.name === '机月同梁格'));
+});
+
+test('杀破狼：三颗主星会齐命财官迁时成立', () => {
+  const chart = makeChart(5, {
+    [5]: [{ name: '七杀', type: 'major' }],
+    [1]: [{ name: '破军', type: 'major' }],
+    [9]: [{ name: '贪狼', type: 'major' }],
+  });
+  assert.ok(detectPatterns(chart).some(p => p.name === '杀破狼格'));
+});
+
+test('杀破狼：迁移宫与命宫同样计入三方四正', () => {
+  const chart = makeChart(5, {
+    [5]: [{ name: '七杀', type: 'major' }],
+    [1]: [{ name: '破军', type: 'major' }],
+    [11]: [{ name: '贪狼', type: 'major' }],
+  });
+  assert.ok(detectPatterns(chart).some(p => p.name === '杀破狼格'));
+});
+
 test('辅星化忌入命或迁移能被检出', () => {
   const chart = generateChart({ year: 1980, month: 1, day: 1, hour: 1, gender: 'male' });
   const qianPalace = chart.palaces.find(p => p.branch === (chart.mingGongBranch + 6) % 12)!;

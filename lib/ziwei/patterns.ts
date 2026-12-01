@@ -65,7 +65,7 @@ export function detectPatterns(chart: ZiweiChart): Pattern[] {
   // ── 3. 机月同梁 ──────────────────────────────────────────
   const jiyueliang = ['天机', '太阴', '天同', '天梁'];
   const jiyuliangInSanFang = jiyueliang.filter(s => sanFangStars.includes(s));
-  if (jiyuliangInSanFang.length >= 3) {
+  if (jiyuliangInSanFang.length === jiyueliang.length) {
     patterns.push({
       name: '机月同梁格',
       level: 'good',
