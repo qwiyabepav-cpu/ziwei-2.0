@@ -43,6 +43,35 @@ export const JU_NAMES: Record<number, string> = {
   2: '水二局', 3: '木三局', 4: '金四局', 5: '土五局', 6: '火六局'
 };
 
+// 长生十二神顺序（教材书页16《安五行长生十二星表》，十二行自上而下）
+export const CHANG_SHENG_NAMES = [
+  '长生', '沐浴', '冠带', '临官', '帝旺', '衰',
+  '病', '死', '墓', '绝', '胎', '养',
+] as const;
+
+export type ChangShengName = typeof CHANG_SHENG_NAMES[number];
+
+export interface ChangShengRule {
+  /** 长生所在地支索引 */
+  start: number;
+  /** 其余十一神排列方向：1 顺行，-1 逆行 */
+  direction: 1 | -1;
+}
+
+// 教材书页16：五行局 × 阳男阴女/阴男阳女。表中「长生」格为该局阴阳两组共用的合并格，
+// 但两组排列方向相反——阳男阴女顺行，阴男阳女逆行，故沐浴起两列分岔。
+//   水二局 长生申；木三局 长生亥；金四局 长生巳；土五局 长生申；火六局 长生寅。
+export const CHANG_SHENG_TABLE: Record<number, {
+  yangNanYinNv: ChangShengRule;   // 阳男、阴女
+  yinNanYangNv: ChangShengRule;   // 阴男、阳女
+}> = {
+  2: { yangNanYinNv: { start: 8,  direction: 1 },  yinNanYangNv: { start: 8,  direction: -1 } },
+  3: { yangNanYinNv: { start: 11, direction: 1 },  yinNanYangNv: { start: 11, direction: -1 } },
+  4: { yangNanYinNv: { start: 5,  direction: 1 },  yinNanYangNv: { start: 5,  direction: -1 } },
+  5: { yangNanYinNv: { start: 8,  direction: 1 },  yinNanYangNv: { start: 8,  direction: -1 } },
+  6: { yangNanYinNv: { start: 2,  direction: 1 },  yinNanYangNv: { start: 2,  direction: -1 } },
+};
+
 // 紫微位置：倪海厦教材表7，按五行局、农历生日直接查表。
 const ZIWEI_POSITION_ROWS = {
   2: '丑寅寅卯卯辰辰巳巳午午未未申申酉酉戌戌亥亥子子丑丑寅寅卯卯辰',

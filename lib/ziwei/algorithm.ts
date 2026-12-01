@@ -5,7 +5,7 @@ import {
   NAYIN_ELEMENTS, ELEMENT_TO_JU, JU_NAMES,
   SI_HUA_TABLE, TIANKUI_TABLE, LUCUN_TABLE, TIANMA_TABLE,
   ZIWEI_POSITION_TABLE, MAIN_STAR_TABLE, MALEFIC_STAR_TABLE,
-  STAR_BRIGHTNESS
+  STAR_BRIGHTNESS, CHANG_SHENG_NAMES, CHANG_SHENG_TABLE
 } from './constants';
 
 // ─── 农历转换 ───────────────────────────────────────────────
@@ -199,6 +199,30 @@ export function getPalaceNames(mingGongBranch: number): Record<number, string> {
   return names;
 }
 
+// ─── 长生十二神 ──────────────────────────────────────────────
+// 教材书页16《安五行长生十二星表》：按命宫五行局取长生起点，
+// 阳男阴女顺行、阴男阳女逆行，依十二神顺序排满十二宫。
+// 阳年男/阴年女 → 顺行组；阴年男/阳年女 → 逆行组（年干甲丙戊庚壬为阳）。
+export function getChangShengByBranch(
+  yearStem: number,
+  gender: 'male' | 'female',
+  wuxingJu: number
+): Record<number, string> {
+  const rule = CHANG_SHENG_TABLE[wuxingJu];
+  if (!rule) throw new Error('五行局须为2至6');
+
+  const isYangYear = yearStem % 2 === 0;
+  const isForward = (isYangYear && gender === 'male') || (!isYangYear && gender === 'female');
+  const { start, direction } = isForward ? rule.yangNanYinNv : rule.yinNanYangNv;
+
+  const result: Record<number, string> = {};
+  for (let i = 0; i < 12; i++) {
+    const branch = ((start + direction * i) % 12 + 12) % 12;
+    result[branch] = CHANG_SHENG_NAMES[i];
+  }
+  return result;
+}
+
 // ─── 主星亮度 ─────────────────────────────────────────────────
 function getStarBrightness(starName: string, branch: number): string {
   const table = STAR_BRIGHTNESS[starName];
@@ -260,6 +284,9 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
     (dx) => currentAge >= dx.startAge && currentAge <= dx.endAge
   );
 
+  // 10b. 长生十二神（按五行局与阴阳男女，教材书页16）
+  const changShengByBranch = getChangShengByBranch(yearStem, gender, wuxingJu);
+
   // 11. 组装十二宫
   const palaces: Palace[] = [];
   for (let b = 0; b < 12; b++) {
@@ -305,6 +332,7 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
       name: palaceNameMap[b] ?? '',
       stars,
       daXianAge: daXianEntry ? [daXianEntry.startAge, daXianEntry.endAge] : undefined,
+      changSheng: changShengByBranch[b],
       isCurrentDaXian: daXianEntry ? daXians.indexOf(daXianEntry) === currentDaXianIndex : false,
       isMingGong: b === mingGongBranch,
       isShenGong: b === shenGongBranch,

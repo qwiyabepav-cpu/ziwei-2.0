@@ -34,6 +34,7 @@ export interface Palace {
   name: string;        // 宫名
   stars: Star[];
   daXianAge?: [number, number];   // 大限年龄段
+  changSheng?: string;            // 长生十二神（长生/沐浴/…/养，教材书页16）
   isCurrentDaXian?: boolean;
   isMingGong?: boolean;
   isShenGong?: boolean;

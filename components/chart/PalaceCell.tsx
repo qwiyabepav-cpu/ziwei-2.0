@@ -66,7 +66,7 @@ export default function PalaceCell({
   onStarClick,
   onSiHuaBadgeClick,
 }: PalaceCellProps) {
-  const { branch, stem, name, stars, daXianAge, isCurrentDaXian, isMingGong, isShenGong } = palace;
+  const { branch, stem, name, stars, daXianAge, changSheng, isCurrentDaXian, isMingGong, isShenGong } = palace;
   const ganzhi = `${STEMS[stem]}${BRANCHES[branch]}`;
 
   const majorStars = stars.filter(s => s.type === 'major');
@@ -172,6 +172,21 @@ export default function PalaceCell({
           </span>
         )}
       </div>
+
+      {/* 长生十二神（教材书页16，小字置宫名下方） */}
+      {changSheng && (
+        <div
+          style={{
+            fontSize: '9px',
+            color: 'var(--tx-3)',
+            opacity: 0.75,
+            letterSpacing: '0.02em',
+            lineHeight: 1.4,
+          }}
+        >
+          {changSheng}
+        </div>
+      )}
 
       {/* 干支 */}
       <div
