@@ -7,7 +7,8 @@ import {
   ZIWEI_POSITION_TABLE, MAIN_STAR_TABLE, MALEFIC_STAR_TABLE,
   getStarBrightness, CHANG_SHENG_NAMES, CHANG_SHENG_TABLE,
   MONTH_STAR_NAMES, MONTH_STAR_TABLE,
-  BRANCH_STAR_A_NAMES, BRANCH_STAR_A_TABLE
+  BRANCH_STAR_A_NAMES, BRANCH_STAR_A_TABLE,
+  BRANCH_STAR_B_DIRECT_NAMES, BRANCH_STAR_B_DIRECT_TABLE
 } from './constants';
 
 // ─── 农历转换 ───────────────────────────────────────────────
@@ -222,6 +223,35 @@ export function getBranchStarAPositions(yearBranch: number): Record<string, numb
   );
 }
 
+// ─── 支系杂曜B ──────────────────────────────────────────────
+// 教材书页16《安支系诸星表》：龙池、凤阁、蜚廉、破碎、天空、月德直接按
+// 本生年支查表。天才以命宫起子、顺数至本生年支；天寿以身宫起子、
+// 顺数至本生年支。两者均为所在宫的地支索引。
+export function getBranchStarBPositions(
+  yearBranch: number,
+  mingGongBranch: number,
+  shenGongBranch: number,
+): Record<string, number> {
+  if (!Number.isInteger(yearBranch) || yearBranch < 0 || yearBranch > 11) {
+    throw new Error('生年支须为0至11');
+  }
+  if (!Number.isInteger(mingGongBranch) || mingGongBranch < 0 || mingGongBranch > 11) {
+    throw new Error('命宫须为0至11');
+  }
+  if (!Number.isInteger(shenGongBranch) || shenGongBranch < 0 || shenGongBranch > 11) {
+    throw new Error('身宫须为0至11');
+  }
+  return {
+    ...Object.fromEntries(
+      BRANCH_STAR_B_DIRECT_NAMES.map(
+        (star) => [star, BRANCH_STAR_B_DIRECT_TABLE[star][yearBranch]],
+      ),
+    ),
+    '天才': (mingGongBranch + yearBranch) % 12,
+    '天寿': (shenGongBranch + yearBranch) % 12,
+  };
+}
+
 // ─── 大限 ────────────────────────────────────────────────────
 export function getDaXians(
   yearStem: number,
@@ -354,6 +384,9 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
   // 11c. 支系杂曜A（红鸾、天喜、孤辰、寡宿、解神、天哭、天虚），按本生年支安星。
   const branchStarsA = getBranchStarAPositions(yearBranch);
 
+  // 11d. 支系杂曜B（龙池、凤阁、蜚廉、破碎、天空、月德、天才、天寿）。
+  const branchStarsB = getBranchStarBPositions(yearBranch, mingGongBranch, shenGongBranch);
+
   // 12. 组装十二宫
   const palaces: Palace[] = [];
   for (let b = 0; b < 12; b++) {
@@ -409,6 +442,13 @@ export function generateChart(birthInfo: BirthInfo): ZiweiChart {
 
     // 支系杂曜A
     for (const [name, pos] of Object.entries(branchStarsA)) {
+      if (pos === b) {
+        stars.push({ name, type: 'minor' });
+      }
+    }
+
+    // 支系杂曜B
+    for (const [name, pos] of Object.entries(branchStarsB)) {
       if (pos === b) {
         stars.push({ name, type: 'minor' });
       }

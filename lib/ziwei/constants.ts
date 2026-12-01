@@ -177,6 +177,40 @@ export const BRANCH_STAR_A_TABLE: Record<BranchStarAName, number[]> =
     }),
   ) as Record<BranchStarAName, number[]>;
 
+// 支系杂曜B：教材书页16《安支系诸星表》，按本生年支安之。
+// 前六星直接查表；天才、天寿的起法见 algorithm.ts。
+export const BRANCH_STAR_B_NAMES = ['龙池', '凤阁', '蜚廉', '破碎', '天空', '月德', '天才', '天寿'] as const;
+export type BranchStarBName = typeof BRANCH_STAR_B_NAMES[number];
+
+// 每行十二格依次对应子、丑、寅……亥年。
+export const BRANCH_STAR_B_DIRECT_NAMES = ['龙池', '凤阁', '蜚廉', '破碎', '天空', '月德'] as const;
+export type BranchStarBDirectName = typeof BRANCH_STAR_B_DIRECT_NAMES[number];
+
+const BRANCH_STAR_B_DIRECT_ROWS: Record<BranchStarBDirectName, string> = {
+  '龙池': '辰巳午未申酉戌亥子丑寅卯',
+  '凤阁': '戌酉申未午巳辰卯寅丑子亥',
+  '蜚廉': '申酉戌巳午未寅卯辰亥子丑',
+  '破碎': '巳丑酉巳丑酉巳丑酉巳丑酉',
+  '天空': '丑寅卯辰巳午未申酉戌亥子',
+  '月德': '巳午未申酉戌亥子丑寅卯辰',
+};
+
+export const BRANCH_STAR_B_DIRECT_TABLE: Record<BranchStarBDirectName, number[]> =
+  Object.fromEntries(
+    BRANCH_STAR_B_DIRECT_NAMES.map((star) => {
+      const row = BRANCH_STAR_B_DIRECT_ROWS[star];
+      if (row.length !== 12) throw new Error(`${star}支系表须为十二地支`);
+      return [star, Array.from(row, (branch) => BRANCHES.indexOf(branch))];
+    }),
+  ) as Record<BranchStarBDirectName, number[]>;
+
+// 天才表中十二列自子年起依次为：命宫、父母、福德、田宅、事业、友仆、
+// 迁移、疾厄、财帛、子女、夫妻、兄弟。宫序为命宫逆排十二宫的反向。
+export const TIANCAI_PALACE_ORDER = [
+  '命宫', '父母宫', '福德宫', '田宅宫', '官禄宫', '交友宫',
+  '迁移宫', '疾厄宫', '财帛宫', '子女宫', '夫妻宫', '兄弟宫',
+] as const;
+
 // 火铃星：教材表11。四组按本生年支分组，十二格按本生时支。
 export const MALEFIC_STAR_TABLE: Record<string, Record<string, number[]>> =
   Object.fromEntries(Object.entries({
